@@ -1,0 +1,96 @@
+#=======================================================
+
+# Optimus Prime
+
+# pyproject.toml
+
+#=======================================================
+
+
+# Central configuration for the Optimus Prime project.
+
+# This file currently defines:
+
+# - Build system
+
+# - Project metadata
+
+# - Python version requirements
+
+# Additional tool configurations (pytest, Ruff, coverage,
+
+# etc.) will be added incrementally as they are introduced into the project.
+
+#=======================================================
+
+[build-system]
+requires = ["setuptools>=80.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "optimus-prime"
+version = "0.1.0"
+description = "Enterprise Website Monitoring & Automation Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+authors = [
+{ name = "Subir Sutradhar" }
+]
+
+keywords = [
+"python",
+"website-monitor",
+"automation",
+"monitoring",
+"playwright",
+"engineering",
+"portfolio"
+]
+
+classifiers = [
+"Development Status :: 1 - Planning",
+
+```
+"Intended Audience :: Developers",
+
+"License :: OSI Approved :: MIT License",
+
+"Programming Language :: Python :: 3",
+"Programming Language :: Python :: 3.13",
+
+"Operating System :: OS Independent",
+
+"Topic :: Internet",
+"Topic :: Software Development",
+"Topic :: Software Development :: Libraries",
+"Topic :: Utilities"
+```
+
+]
+
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/subircodz/optimus-prime"
+
+#=======================================================
+
+# Future Tool Configuration
+
+#=======================================================
+
+# The following sections will be added only when the corresponding tools become part of the project.
+
+# [tool.ruff]
+
+# [tool.pytest]
+
+# [tool.coverage]
+
+# [tool.setuptools]
+
+# [tool.mypy]
+
+#=======================================================
