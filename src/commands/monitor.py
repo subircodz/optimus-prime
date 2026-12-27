@@ -55,6 +55,7 @@ def execute(arguments: list[str]) -> bool:
     try:
         with EvidenceStore() as evidence_store:
             saved = evidence_store.save_observation(observation)
+            diagnostic_saved = evidence_store.save_diagnostic(diagnostic)
             recent_count = len(
                 evidence_store.list_observations(
                     target=observation.target,
@@ -63,6 +64,7 @@ def execute(arguments: list[str]) -> bool:
             )
     except (sqlite3.Error, OSError):
         saved = False
+        diagnostic_saved = False
         recent_count = 0
         speaker.optimus(
             "The HTTP check finished, but I couldn't save its evidence locally."
@@ -90,6 +92,7 @@ def execute(arguments: list[str]) -> bool:
         "Ratchet Diagnosis": diagnostic.summary,
         "Severity": diagnostic.severity.upper(),
         "Evidence Saved": "Yes" if saved else "No",
+        "Diagnosis Saved": "Yes" if diagnostic_saved else "No",
         "Recent Checks": str(recent_count),
     })
 
