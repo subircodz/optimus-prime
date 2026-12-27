@@ -20,4 +20,5 @@
 - Nemotron output is advisory and cannot trigger automatic remediation.
 
 ### Validation
-- CI results for this commit are pending. Do not treat the release as verified until GitHub Actions completes successfully.
+- Ubuntu GitHub Actions: 102 passed, 1 skipped; Ruff passed; the separate Chromium browser smoke test passed.
+- Windows and macOS validation was added to the CI matrix and is pending.
