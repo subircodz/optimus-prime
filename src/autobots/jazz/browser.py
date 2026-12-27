@@ -150,7 +150,7 @@ class PlaywrightBrowserAdapter:
                     navigation_error = "navigation_timeout"
                 except Exception as exc:
                     navigation_outcome = "failure"
-                    navigation_error = _error_category(type(exc).__name__)
+                    navigation_error = _error_category(str(exc))
 
                 return BrowserObservation(
                     target=sanitize_url(target),
