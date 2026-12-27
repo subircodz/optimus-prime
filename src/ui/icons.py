@@ -25,6 +25,7 @@ class Icons:
     JAZZ = "🎷"
     WHEELJACK = "🔧"
     PERCEPTOR = "🧠"
+    PROWL = "🚓"
 
     # --------------------------------------------------
     # Status

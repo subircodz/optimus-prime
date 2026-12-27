@@ -102,3 +102,13 @@ def perceptor(message: str) -> None:
         color=Theme.PERCEPTOR,
         message=message
     )
+
+def prowl(message: str) -> None:
+    """Display dialogue from Prowl."""
+
+    console.character(
+        name="Prowl",
+        icon=Icons.PROWL,
+        color=Theme.PROWL,
+        message=message,
+    )

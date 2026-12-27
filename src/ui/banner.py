@@ -1,5 +1,7 @@
 from colorama import Fore, Style, init
 
+from src.version import VERSION
+
 init(autoreset=True)
 
 BANNER = r"""
@@ -44,13 +46,13 @@ def print_banner():
           "Monitor • Analyze • Automate • Optimize")
 
     print(Fore.CYAN +
-          f"{'Version':<10}: v0.1.0")
+          f"{'Version':<10}: v{VERSION}")
 
     print(Fore.CYAN +
           f"{'Author':<10}: Subir Sutradhar")
 
     print(Fore.CYAN +
-          f"{'Status':<10}: Development")
+          f"{'Status':<10}: Release candidate")
 
     print()
 
