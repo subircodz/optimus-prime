@@ -86,7 +86,7 @@ Incident intelligence will only be implemented after reliable observations can b
 
 ## Project status
 
-The project is in active foundation development. Optimus Prime delegates HTTP monitoring to Bumblebee and technical classification to Ratchet. Both observations and linked diagnoses are stored locally and can be inspected with the history command. Browser automation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection, and notifications are still planned.
+The project is in active foundation development. Optimus Prime delegates HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Browser automation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection, and notifications are still planned.
 
 ## Documentation
 
