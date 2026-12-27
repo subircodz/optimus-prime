@@ -1,7 +1,5 @@
 from datetime import datetime, timezone
 
-import pytest
-
 from src.autobots.jazz import Jazz
 from src.core.mission import Mission
 from src.models.browser_observation import BrowserObservation, BrowserRequestFailure
