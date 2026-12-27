@@ -1,8 +1,9 @@
-"""Run a monitoring mission coordinated by Optimus Prime."""
+"""Run a secured monitoring mission coordinated by Optimus Prime."""
 
 import sqlite3
 
 from src.autobots.bumblebee import Bumblebee
+from src.autobots.ironhide import Ironhide
 from src.autobots.optimus import OptimusPrime
 from src.autobots.ratchet import Ratchet
 from src.core import speaker
@@ -10,33 +11,56 @@ from src.core.mission import Mission
 from src.core.registry import AutobotRegistry
 from src.models.diagnostic import Diagnostic
 from src.models.observation import Observation
+from src.models.security_assessment import SecurityAssessment
 from src.storage import EvidenceStore
 from src.ui.layouts import mission_report, report
 
 
 def execute(arguments: list[str]) -> bool:
-    """Assign HTTP monitoring to Bumblebee and diagnosis to Ratchet."""
+    """Gate the target with Ironhide, then assign monitoring and diagnosis."""
 
     if not arguments:
         speaker.optimus("Commander, please specify a website URL to monitor.")
         return True
 
     target = arguments[0]
-    speaker.optimus("I'll coordinate this mission and assign the right specialists.")
-    speaker.bumblebee("On it, Commander. I'll check the target and report facts.")
+    speaker.optimus("I'll coordinate the mission and assign the right specialists.")
 
     with Bumblebee() as bumblebee:
+        ironhide = Ironhide()
         ratchet = Ratchet()
-        registry = AutobotRegistry([bumblebee, ratchet])
+        registry = AutobotRegistry([ironhide, bumblebee, ratchet])
         optimus = OptimusPrime(registry)
 
+        speaker.ironhide("I'll check the target against our outbound safety policy.")
+        security_mission = Mission(
+            name="Target safety assessment",
+            assigned_to="Ironhide",
+            target=target,
+        )
+        security_result = optimus.execute(security_mission)
+        security = SecurityAssessment.from_dict(
+            security_result.result["security_assessment"]
+        )
+
+        if not security.allowed:
+            mission_report("Ironhide Security Assessment")
+            report({
+                "Target": security.target,
+                "Security Gate": "Blocked",
+                "Rule": security.rule_id,
+                "Assessment": security.summary,
+            })
+            speaker.ironhide("Target blocked. No HTTP request was made.")
+            return True
+
+        speaker.bumblebee("Target approved by Ironhide. I'll perform the HTTP check.")
         monitoring_mission = Mission(
             name="Website availability",
             assigned_to="Bumblebee",
             target=target,
         )
         completed_mission = optimus.execute(monitoring_mission)
-
         observation = Observation.from_dict(completed_mission.result)
 
         speaker.ratchet("I'll classify the result using the recorded evidence.")
@@ -73,6 +97,7 @@ def execute(arguments: list[str]) -> bool:
     mission_report("Optimus Prime Monitoring Report")
     report({
         "Target": observation.target,
+        "Ironhide Gate": "Allowed",
         "Monitoring": completed_mission.status,
         "HTTP Result": (
             "Responding" if observation.outcome == "success" else "Failed"
