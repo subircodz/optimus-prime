@@ -27,7 +27,9 @@ The first real Bumblebee capability is implemented:
 - Does not automatically follow redirects.
 - Records status code, measured duration, final URL, redirect location, and a structured error category.
 - Treats HTTP 4xx/5xx responses as failed checks.
-- Does not store response bodies or exception text.
+- Streams responses without downloading/storing response bodies.
+- Ignores ambient HTTP proxy environment variables.
+- Does not store exception text.
 - Includes unit tests for the observation model, Bumblebee outcomes, and target validation.
 
 Run a check from the command center:
