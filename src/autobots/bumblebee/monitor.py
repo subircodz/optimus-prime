@@ -16,7 +16,11 @@ from src.autobots.base import Autobot
 from src.core.mission import Mission
 from src.engines.http.client import HttpClient
 from src.models.observation import Observation
-from src.shared.target_validation import sanitize_url, validate_target
+from src.shared.target_validation import (
+    TargetResolutionError,
+    sanitize_url,
+    validate_target,
+)
 
 
 class Bumblebee(Autobot):
@@ -124,22 +128,10 @@ class Bumblebee(Autobot):
         return "request_error", False
 
     def monitor(self, target: str) -> Observation:
-        """Check one target, retrying only transient transport/status failures."""
+        """Check one target, retrying transient DNS, transport and HTTP failures."""
 
         observed_at = datetime.now(timezone.utc)
         safe_target = sanitize_url(target)
-
-        try:
-            self._target_validator(target)
-        except ValueError:
-            return Observation(
-                target=safe_target,
-                check_type="http",
-                outcome="failure",
-                observed_at=observed_at,
-                error_kind="invalid_target",
-            )
-
         started = monotonic()
         retry_errors: list[str] = []
         final_error: str | None = None
@@ -147,6 +139,9 @@ class Bumblebee(Autobot):
         for attempt in range(1, self._max_attempts + 1):
             response = None
             try:
+                # Revalidate before each attempt. A DNS failure is transient;
+                # a private/reserved address remains a permanent policy block.
+                self._target_validator(target)
                 response = self._client.get(
                     target,
                     timeout=self._timeout,
@@ -181,6 +176,24 @@ class Bumblebee(Autobot):
                         else None
                     ),
                     error_kind="http_error" if status_code >= 400 else None,
+                    attempts=attempt,
+                    retry_errors=tuple(retry_errors),
+                )
+            except TargetResolutionError:
+                final_error = "dns_error"
+                if attempt < self._max_attempts:
+                    retry_errors.append(final_error)
+                    self._delay(attempt)
+                    continue
+                break
+            except ValueError:
+                return Observation(
+                    target=safe_target,
+                    check_type="http",
+                    outcome="failure",
+                    observed_at=observed_at,
+                    duration_ms=(monotonic() - started) * 1000,
+                    error_kind="invalid_target",
                     attempts=attempt,
                     retry_errors=tuple(retry_errors),
                 )
