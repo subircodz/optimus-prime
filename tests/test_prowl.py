@@ -106,3 +106,14 @@ def test_prowl_execute_rejects_missing_observation_list():
 
     with pytest.raises(ValueError, match="observations list"):
         Prowl().execute(mission)
+
+def test_prowl_does_not_chain_failures_beyond_first_event_window():
+    observations = [
+        make_observation("https://a.example", 0),
+        make_observation("https://b.example", 240),
+        make_observation("https://c.example", 480),
+    ]
+
+    incidents = Prowl().analyze(observations, window_seconds=300)
+
+    assert len(incidents) == 2
