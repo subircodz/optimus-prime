@@ -10,7 +10,7 @@
 - Observation retry history and structured HTTPX error categories.
 - Ratchet's deterministic HTTP diagnostic rules and evidence-linked diagnostic model.
 - Prowl's first time-window incident correlation engine and CLI command.
-- Ironhide's initial target-safety gate before HTTP monitoring.
+- Ironhide's initial target-safety gate before HTTP monitoring, with bounded retries for transient DNS resolution failures and fail-closed behavior when resolution remains unavailable.
 - Jazz's normalized browser evidence and root-cause assessment models, plus deterministic rules for missing frontend assets, failing APIs, TLS failures, JavaScript exceptions, and unknown causes.
 - SQLite-backed Evidence Store for observations and diagnostics, plus CLI monitoring history command.
 - Added `incidents` command to inspect candidate incident clusters.
