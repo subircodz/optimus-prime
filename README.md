@@ -32,7 +32,8 @@ The first working mission path is implemented: Optimus Prime routes a mission th
 - Ignores ambient HTTP proxy environment variables.
 - Does not store exception text.
 - Saves observations and Ratchet diagnostics in a local SQLite evidence database.
-- Provides `history [url]` to inspect recent saved checks.
+- Provides `history [url]` to inspect saved checks and Ratchet diagnoses.
+- Provides `incidents` to ask Prowl to group recent failures into candidate incidents.
 - Includes unit tests for missions, specialist delegation, observations, HTTP transport, storage, and target validation.
 
 Run a check from the command center:
@@ -47,6 +48,7 @@ Then enter:
 monitor https://Example.com/Status
 history
 history https://Example.com/Status
+incidents
 ```
 
 Observations are stored in `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to use another data directory.
@@ -75,7 +77,7 @@ Do not expose this prototype as a public, multi-user URL-fetching service. A pro
 2. **Evidence Store:** persistence and history.
 3. **Ratchet:** deterministic technical diagnostics.
 4. **Jazz:** browser-based checks through a separate browser adapter.
-5. **Prowl:** incident lifecycle, correlation, and evidence timelines.
+5. **Prowl:** candidate incident correlation and evidence timelines.
 6. **Ironhide:** stronger security policy and security-oriented checks.
 7. **Wheeljack:** integrations and engineering experiments.
 8. **Optimus Prime:** mission orchestration and consolidated reports.
@@ -84,7 +86,7 @@ Incident intelligence will only be implemented after reliable observations can b
 
 ## Project status
 
-The project is in active foundation development. Optimus Prime delegates HTTP monitoring to Bumblebee and technical classification to Ratchet. Both observations and linked diagnoses are stored locally and can be inspected with the history command. Browser automation, deeper Ratchet diagnostics, Prowl incident analysis, production-grade SSRF protection, and notifications are still planned.
+The project is in active foundation development. Optimus Prime delegates HTTP monitoring to Bumblebee and technical classification to Ratchet. Both observations and linked diagnoses are stored locally and can be inspected with the history command. Browser automation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection, and notifications are still planned.
 
 ## Documentation
 
