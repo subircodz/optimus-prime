@@ -2,7 +2,11 @@ import socket
 
 import pytest
 
-from src.shared.target_validation import sanitize_url, validate_target
+from src.shared.target_validation import (
+    TargetResolutionError,
+    sanitize_url,
+    validate_target,
+)
 
 
 def test_rejects_unsupported_scheme():
@@ -56,3 +60,13 @@ def test_sanitize_url_redacts_query_values_and_credentials():
 
     assert value == "https://example.com/check?token=%5BREDACTED%5D&mode=%5BREDACTED%5D"
     assert "secret" not in value
+
+
+def test_dns_lookup_failure_has_a_retryable_resolution_error(monkeypatch):
+    def fail_dns(*args, **kwargs):
+        raise socket.gaierror("temporary DNS failure")
+
+    monkeypatch.setattr(socket, "getaddrinfo", fail_dns)
+
+    with pytest.raises(TargetResolutionError):
+        validate_target("https://example.test")
