@@ -17,6 +17,8 @@
 
 - [x] Repair project metadata and declare runtime/development dependencies.
 - [x] Define normalized, immutable HTTP observation model.
+- [x] Add specialist registry and Optimus Prime's first mission delegation workflow.
+- [x] Use timezone-aware UTC mission timestamps.
 - [x] Implement Bumblebee's first real HTTP availability check.
 - [x] Add bounded request timeout and structured failure categories.
 - [x] Disable automatic redirects until each destination can be safely revalidated.
