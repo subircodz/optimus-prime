@@ -28,7 +28,7 @@
 - [x] Add unit tests for observations, monitoring outcomes, and target validation.
 - [x] Run and verify the unit test suite in GitHub Actions.
 - [ ] Add robust connection-time destination enforcement before public exposure.
-- [x] Add bounded exponential retry policy for transient HTTPX transport failures and retryable HTTP statuses.
+- [x] Add bounded exponential retry policy for transient DNS preflight, HTTPX transport failures and retryable HTTP statuses.
 - [x] Add bounded concurrent mission execution and HTTPX connection pooling.
 - [x] Add resumable batch runs with atomic SQLite claims and idempotent result persistence.
 
