@@ -47,9 +47,11 @@
 
 ## v0.4.0 — Browser automation and RCA
 
-**Status:** Planned
+**Status:** In progress
 
-- Jazz browser adapter using Playwright.
+- [x] Typed browser observation and root-cause assessment contracts.
+- [x] Jazz's first deterministic evidence-based RCA rules and tests.
+- [ ] Jazz browser adapter using Playwright.
 - JavaScript-rendered page checks, navigation and interaction checks.
 - Capture console errors, uncaught page exceptions, failed network requests, request/response metadata and navigation timing.
 - Evidence-linked screenshots and browser traces with sensitive-data redaction.
