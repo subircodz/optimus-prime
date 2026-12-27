@@ -1,13 +1,13 @@
-"""Basic URL policy for the local monitoring prototype.
+"""Basic URL policy and safe display helpers for the local monitoring prototype.
 
-This is a defence-in-depth check, not a complete SSRF boundary. DNS is resolved
-for validation and the HTTP library resolves the hostname again when connecting.
+This is defence in depth, not a complete SSRF boundary. DNS is resolved for
+validation and the HTTP library resolves the hostname again when connecting.
 Do not expose this prototype as a public, multi-user URL-fetching service.
 """
 
 import ipaddress
 import socket
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 def validate_target(url: str) -> None:
@@ -68,3 +68,19 @@ def validate_target(url: str) -> None:
             raise ValueError("Target resolved to an invalid IP address") from exc
         if not address.is_global:
             raise ValueError("Target resolves to a private or reserved IP address")
+
+
+def sanitize_url(url: str) -> str:
+    """Remove URL credentials/fragments and redact query parameter values."""
+
+    try:
+        parsed = urlsplit(url)
+        query_items = parse_qsl(parsed.query, keep_blank_values=True)
+    except ValueError:
+        return "[invalid URL]"
+
+    safe_netloc = parsed.netloc.rsplit("@", 1)[-1]
+    safe_query = urlencode([(key, "[REDACTED]") for key, _ in query_items])
+    return urlunsplit(
+        (parsed.scheme, safe_netloc, parsed.path, safe_query, "")
+    )
