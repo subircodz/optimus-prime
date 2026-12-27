@@ -45,7 +45,7 @@ def execute(arguments: list[str]) -> bool:
                     limit=10,
                 )
             )
-    except sqlite3.Error:
+    except (sqlite3.Error, OSError):
         saved = False
         recent_count = 0
         speaker.optimus(
