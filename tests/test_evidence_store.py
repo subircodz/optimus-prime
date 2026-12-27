@@ -100,3 +100,66 @@ def test_evidence_store_rejects_orphan_diagnostic():
     with EvidenceStore(":memory:") as store:
         with pytest.raises(sqlite3.IntegrityError):
             store.save_diagnostic(diagnostic)
+
+
+def test_evidence_store_round_trips_retry_history_and_idempotency_key():
+    observation = Observation(
+        target="https://example.com",
+        check_type="http",
+        outcome="failure",
+        observed_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        error_kind="connect_error",
+        attempts=3,
+        retry_errors=("connect_error", "connect_error"),
+        idempotency_key="batch-key-123",
+    )
+
+    with EvidenceStore(":memory:") as store:
+        assert store.save_observation(observation) is True
+        restored = store.get_observation_by_idempotency_key("batch-key-123")
+
+    assert restored == observation
+
+
+def test_evidence_store_enforces_idempotency_key_uniqueness():
+    first = make_observation()
+    second = make_observation()
+    first = Observation(
+        **{
+            **first.__dict__,
+            "idempotency_key": "same-logical-check",
+        }
+    )
+    second = Observation(
+        **{
+            **second.__dict__,
+            "idempotency_key": "same-logical-check",
+        }
+    )
+
+    with EvidenceStore(":memory:") as store:
+        assert store.save_observation(first) is True
+        assert store.save_observation(second) is False
+        assert store.get_observation_by_idempotency_key(
+            "same-logical-check"
+        ) == first
+
+
+def test_evidence_store_claims_check_only_once_and_completes_it():
+    with EvidenceStore(":memory:") as store:
+        assert store.claim_check("claim-1") is True
+        assert store.claim_check("claim-1") is False
+
+        observation = make_observation()
+        store.save_observation(observation)
+        store.complete_check("claim-1", observation.id)
+
+        assert store.claim_check("claim-1") is False
+        assert store.get_observation(observation.id) == observation
+
+
+def test_evidence_store_releases_unfinished_claim():
+    with EvidenceStore(":memory:") as store:
+        assert store.claim_check("claim-2") is True
+        store.release_check("claim-2")
+        assert store.claim_check("claim-2") is True
