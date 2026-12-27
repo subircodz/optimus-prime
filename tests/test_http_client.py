@@ -31,7 +31,7 @@ def test_http_client_disables_ambient_proxies_and_sets_connection_limits(monkeyp
         make_client,
     )
 
-    client = HttpClient(max_connections=17)
+    HttpClient(max_connections=17)
 
     assert session.trust_env is False
     assert session.init_kwargs["trust_env"] is False
