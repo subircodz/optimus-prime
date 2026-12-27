@@ -61,3 +61,19 @@ def test_excel_report_includes_jazz_rca_when_available(tmp_path):
     assert sheet["K2"].value == "probable"
     assert sheet["L2"].value == "medium"
     workbook.close()
+
+
+def test_excel_report_neutralizes_formula_like_target_text(tmp_path):
+    malformed = Observation(
+        target='=HYPERLINK("https://example.invalid")',
+        check_type="http",
+        outcome="failure",
+        observed_at=datetime.now(timezone.utc),
+        error_kind="invalid_target",
+    )
+    output = write_batch_report(tmp_path / "safe.xlsx", [malformed])
+    workbook = load_workbook(output, read_only=False)
+    cell = workbook["Failed Websites"]["A2"]
+    assert cell.data_type == "s"
+    assert cell.value.startswith("'=")
+    workbook.close()
