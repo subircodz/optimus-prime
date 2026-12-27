@@ -1,0 +1,169 @@
+# Autobot Responsibilities
+
+> Status: Architecture proposal
+> Scope: Initial specialist roster for Optimus Prime
+
+## Core rule
+
+Every Transformer (Autobot) has one primary responsibility, a defined input contract, and a defined output contract. Optimus Prime coordinates missions; specialists execute bounded work.
+
+A Transformer must not become a general-purpose helper that quietly performs another Transformer's job. Shared behavior belongs in reusable services or engines, not duplicated inside each Autobot.
+
+The character names provide the project's identity. The actual boundaries are engineering decisions and must remain understandable without knowing the Transformers universe.
+
+## Initial specialist roster
+
+| Transformer | Primary responsibility | Receives | Produces | Must not do |
+|---|---|---|---|---|
+| **Optimus Prime** | Mission orchestration and final decision routing | Operator request, mission state, specialist results | Mission plan, assignments, consolidated result | Perform low-level HTTP/browser checks or fabricate specialist findings |
+| **Bumblebee** | HTTP website reconnaissance and availability checks | Validated target and monitoring policy | Availability, status, latency, redirect and transport observations | Browser automation, incident correlation, report formatting |
+| **Jazz** | Browser-based experience checks | Target and browser-check definition | Page-load, rendered-content, interaction and screenshot observations | Decide root cause or perform HTTP monitoring independently |
+| **Ratchet** | Technical diagnostics and health interpretation | Raw monitoring/browser observations and diagnostic context | Structured failure classification, diagnostic notes, recovery indicators | Change the monitored system or claim unsupported root causes |
+| **Ironhide** | Security and safety checks | Target configuration, network policy, observed security metadata | Security findings, policy violations, risk flags | Exploit targets, bypass safety policy, or perform remediation |
+| **Prowl** | Incident correlation and investigation timelines | Persisted normalized observations and diagnostic findings | Candidate incidents, ordered timelines, correlations and explicitly unverified hypotheses | Make network requests, run browser checks, or declare causation from timing alone |
+| **Wheeljack** | Engineering experiments and integration prototypes | Approved technical requirements and adapter contracts | Isolated adapter/integration implementations, benchmarks and technical proposals | Run production missions or change core interfaces without review |
+
+## Supporting components are not Transformers
+
+Not every responsibility needs a character. These are shared platform components:
+
+- **Report Engine:** formats validated observations and incident records into console, JSON, CSV, or HTML outputs.
+- **Evidence Store:** persists observations and incident records.
+- **Notification Service:** delivers configured alerts after policy checks.
+- **Configuration and Policy:** owns target definitions, schedules, thresholds, and security rules.
+- **Mission Dispatcher:** maps operator commands to application workflows. It is not the same thing as the Autobot coordinator.
+
+Keeping these as platform services avoids inventing a Transformer for every utility.
+
+## Mission flow
+
+```text
+                    OPERATOR
+                       |
+                       v
+                 OPTIMUS PRIME
+                Mission Coordinator
+                       |
+             Validate and plan mission
+                       |
+       +---------------+----------------+
+       |               |                |
+       v               v                v
+   BUMBLEBEE          JAZZ           IRONHIDE
+   HTTP checks     Browser checks   Security checks
+       |               |                |
+       +---------------+----------------+
+                       |
+                       v
+                  EVIDENCE STORE
+                       |
+                       v
+                    RATCHET
+             Diagnostic classification
+                       |
+                       v
+                    PROWL
+          Correlation and incident timeline
+                       |
+                       v
+                 REPORT ENGINE
+                       |
+                       v
+                 OPTIMUS PRIME
+              Consolidated result
+```
+
+Wheeljack works alongside the engineering lifecycle: building and testing adapters or experimental integrations behind stable interfaces. He is not automatically invoked in every monitoring mission.
+
+The flow above is conceptual. The implementation may skip specialists when a mission does not require their capability. For example, a simple HTTP availability check does not need Jazz or Prowl.
+
+## Contracts and boundaries
+
+### Common Autobot interface
+
+The existing abstract `Autobot.execute(mission) -> mission` interface is a useful starting point, but it is too broad to be the only contract forever. As implementation grows:
+
+- Each specialist should expose a clear capability identifier.
+- Input and output data should use typed, validated models.
+- Specialists should return structured results rather than print directly to the terminal.
+- A specialist should report errors as structured outcomes; it should not swallow failures.
+- Specialists should not import or call one another directly.
+- Optimus or an application-level workflow coordinates dependencies.
+- Shared services such as storage, clocks, HTTP transports, and configuration are injected rather than created invisibly inside specialists.
+
+Do not build a complex plugin framework yet. Start with explicit Python classes and a small registry. Add dynamic discovery only when there is a demonstrated need.
+
+### Evidence integrity
+
+All specialist findings must preserve their source:
+
+- Bumblebee and Jazz create observations.
+- Ratchet creates diagnostic interpretations linked to observations.
+- Prowl creates correlations and hypotheses linked to observation/diagnostic IDs.
+- The Report Engine presents these records without changing their meaning.
+- Optimus summarizes the result while preserving uncertainty.
+
+A correlation is not causation. A hypothesis is not a confirmed root cause. No specialist may upgrade uncertainty merely to make a report sound decisive.
+
+## Suggested package layout
+
+This is the intended direction, not a demand to create every empty package immediately:
+
+```text
+src/
+  autobots/
+    base.py
+    optimus/
+      coordinator.py
+    bumblebee/
+      monitor.py
+    jazz/
+      browser_checks.py
+    ratchet/
+      diagnostics.py
+    ironhide/
+      security_checks.py
+    prowl/
+      incident_analysis.py
+    wheeljack/
+      integrations.py
+  engines/
+    http/
+    browser/
+    reporting/
+    intelligence/
+  core/
+    mission.py
+    mission_dispatcher.py
+    registry.py
+  models/
+    observation.py
+    diagnostic.py
+    incident.py
+```
+
+The existing `src/autobots/bumblebee/{monitor,report,validator}.py` files are currently empty placeholders. Do not move or duplicate code merely to match this proposed tree. When implementation begins, report formatting belongs in the Report Engine, shared target validation belongs in policy/configuration, and Bumblebee should focus on HTTP monitoring.
+
+## Implementation order
+
+1. Stabilize mission and result contracts.
+2. Implement Bumblebee's real HTTP checks and normalized observations.
+3. Implement the Evidence Store and Report Engine.
+4. Implement Jazz's browser checks using a separate browser adapter.
+5. Implement Ratchet's deterministic diagnostic classification.
+6. Implement Prowl's deterministic incident grouping and timelines.
+7. Implement Ironhide's security checks before exposing arbitrary target monitoring.
+8. Add Wheeljack's integration workflow when a concrete adapter/integration requires it.
+9. Keep Optimus focused on orchestration and consolidated reporting throughout.
+
+## Rules for adding another Transformer
+
+Add a new specialist only when all are true:
+
+1. The responsibility is distinct from existing specialists.
+2. It has a stable input and output contract.
+3. It can be tested independently.
+4. It reduces coupling instead of adding another layer of indirection.
+5. The system has a real use case for invoking it.
+
+A roster of six empty classes is not an architecture. Each Autobot earns its place by owning working, tested behavior.
