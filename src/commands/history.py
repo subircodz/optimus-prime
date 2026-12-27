@@ -3,6 +3,7 @@
 import sqlite3
 
 from src.core import speaker
+from src.shared.target_validation import sanitize_url
 from src.storage import EvidenceStore
 from src.ui.layouts import mission_report, report
 
@@ -10,7 +11,7 @@ from src.ui.layouts import mission_report, report
 def execute(arguments: list[str]) -> bool:
     """Show the latest observations, optionally filtered by exact target URL."""
 
-    target = arguments[0] if arguments else None
+    target = sanitize_url(arguments[0]) if arguments else None
 
     try:
         with EvidenceStore() as evidence_store:
