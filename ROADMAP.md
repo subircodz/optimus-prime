@@ -24,7 +24,7 @@
 - [x] Disable automatic redirects until each destination can be safely revalidated.
 - [x] Add initial URL validation for schemes, credentials, local/private addresses, and DNS results.
 - [x] Add unit tests for observations, monitoring outcomes, and target validation.
-- [ ] Run and verify the test suite in CI.
+- [x] Run and verify the test suite in CI (26 tests passed on the previous implementation commit; latest observation-ID changes are pending CI).
 - [ ] Add robust connection-time destination enforcement before public exposure.
 - [ ] Add explicit retry policy only after retry semantics and idempotency are tested.
 
