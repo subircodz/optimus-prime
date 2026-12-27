@@ -42,16 +42,38 @@ class Ratchet(Autobot):
             category = "target_rejected"
             severity = "warning"
             summary = "The target was rejected by the local URL safety policy."
-        elif observation.error_kind == "timeout":
+        elif observation.error_kind in {
+            "timeout", "connect_timeout", "read_timeout", "write_timeout"
+        }:
             rule_id = "HTTP-TIMEOUT-001"
             category = "request_timeout"
             severity = "error"
-            summary = "The HTTP request exceeded its configured timeout."
-        elif observation.error_kind == "connection_error":
+            summary = "The HTTP request timed out after its configured retry policy."
+        elif observation.error_kind in {"connect_error", "connection_error"}:
             rule_id = "HTTP-CONNECTION-001"
             category = "connection_failure"
             severity = "error"
-            summary = "The HTTP transport could not establish a connection."
+            summary = "HTTPX could not establish a connection after the retry policy."
+        elif observation.error_kind == "dns_error":
+            rule_id = "HTTP-DNS-001"
+            category = "dns_resolution_failure"
+            severity = "error"
+            summary = "DNS resolution failed after the retry policy."
+        elif observation.error_kind == "tls_error":
+            rule_id = "HTTP-TLS-001"
+            category = "tls_failure"
+            severity = "error"
+            summary = "The TLS connection could not be validated; this is not retried."
+        elif observation.error_kind == "remote_protocol_error":
+            rule_id = "HTTP-PROTOCOL-001"
+            category = "remote_protocol_failure"
+            severity = "error"
+            summary = "The remote server ended or violated the HTTP protocol exchange."
+        elif observation.error_kind == "network_error":
+            rule_id = "HTTP-NETWORK-001"
+            category = "network_failure"
+            severity = "error"
+            summary = "The network transport failed after the retry policy."
         elif observation.error_kind == "http_error":
             if observation.status_code is not None and observation.status_code >= 500:
                 rule_id = "HTTP-SERVER-001"
@@ -70,7 +92,7 @@ class Ratchet(Autobot):
                     "This check cannot determine whether the response is "
                     "expected for the application."
                 )
-        elif observation.error_kind == "request_error":
+        elif observation.error_kind in {"pool_timeout", "request_error"}:
             rule_id = "HTTP-TRANSPORT-001"
             category = "transport_error"
             severity = "error"
@@ -83,6 +105,13 @@ class Ratchet(Autobot):
                 "The check failed, but the available observation is not "
                 "specific enough to classify the failure."
             )
+
+        if observation.attempts > 1:
+            retry_summary = (
+                f" Attempts: {observation.attempts}. "
+                f"Earlier failures: {', '.join(observation.retry_errors) or 'none'}."
+            )
+            summary += retry_summary
 
         return Diagnostic(
             observation_id=observation.id,
