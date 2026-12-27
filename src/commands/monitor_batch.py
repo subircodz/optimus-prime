@@ -3,7 +3,8 @@
 import argparse
 import hashlib
 import json
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import sys
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -27,6 +28,72 @@ from src.shared.target_validation import sanitize_url
 from src.storage import EvidenceStore
 from src.ui.layouts import mission_report, report
 from src.reports.excel import write_batch_report
+from src.ui.theme import Theme
+
+
+def _draw_progress(stage: str, completed: int, total: int, color: str, frame: int) -> None:
+    """Render an animated, evidence-driven terminal progress bar."""
+    width = 28
+    ratio = completed / total if total else 1.0
+    filled = int(width * ratio)
+    bar = "#" * filled + "-" * (width - filled)
+    spinner = "|/-\\"[frame % 4]
+    line = (
+        f"{color}{spinner} {stage:<13} [{bar}] "
+        f"{completed:>5}/{total:<5} {ratio:>6.1%}{Theme.RESET}"
+    )
+    if sys.stdout.isatty():
+        print(f"\r{line}", end="", flush=True)
+    else:
+        print(line)
+
+
+def _execute_with_progress(
+    optimus: OptimusPrime,
+    missions: list[Mission],
+    max_workers: int,
+    stage: str,
+    color: str,
+) -> list[Mission]:
+    """Execute specialist missions concurrently while animating real completions."""
+    total = len(missions)
+    if not total:
+        return []
+
+    results: list[Mission | None] = [None] * total
+    completed = 0
+    frame = 0
+    last_reported = -1
+    with ThreadPoolExecutor(
+        max_workers=max_workers,
+        thread_name_prefix=f"optimus-{stage.casefold()}",
+    ) as executor:
+        pending = {
+            executor.submit(optimus.execute, mission): index
+            for index, mission in enumerate(missions)
+        }
+        while pending:
+            done, _ = wait(pending, timeout=0.12, return_when=FIRST_COMPLETED)
+            frame += 1
+            if not done:
+                if sys.stdout.isatty():
+                    _draw_progress(stage, completed, total, color, frame)
+                continue
+            for future in done:
+                index = pending.pop(future)
+                results[index] = future.result()
+                completed += 1
+            if sys.stdout.isatty():
+                _draw_progress(stage, completed, total, color, frame)
+            else:
+                interval = max(1, total // 10)
+                if completed == total or completed - last_reported >= interval:
+                    _draw_progress(stage, completed, total, color, frame)
+                    last_reported = completed
+
+    if sys.stdout.isatty():
+        print()
+    return [result for result in results if result is not None]
 
 
 def canonical_target(target: str) -> str:
@@ -246,9 +313,9 @@ def execute(arguments: list[str]) -> bool:
                         )
                         for target in claimed.values()
                     ]
-                    security_results = optimus.execute_many(
-                        security_missions,
-                        max_workers=options.workers,
+                    security_results = _execute_with_progress(
+                        optimus, security_missions, options.workers,
+                        "IRONHIDE", Theme.IRONHIDE,
                     )
 
                     approved_targets: list[str] = []
@@ -293,9 +360,9 @@ def execute(arguments: list[str]) -> bool:
                             )
                             for target in approved_targets
                         ]
-                        http_results = optimus.execute_many(
-                            http_missions,
-                            max_workers=options.workers,
+                        http_results = _execute_with_progress(
+                            optimus, http_missions, options.workers,
+                            "BUMBLEBEE", Theme.BUMBLEBEE,
                         )
                         for target, mission in zip(
                             approved_targets,
@@ -318,9 +385,9 @@ def execute(arguments: list[str]) -> bool:
                         )
                         for observation in observations_by_key.values()
                     ]
-                    diagnosis_results = optimus.execute_many(
-                        diagnosis_missions,
-                        max_workers=options.workers,
+                    diagnosis_results = _execute_with_progress(
+                        optimus, diagnosis_missions, options.workers,
+                        "RATCHET", Theme.RATCHET,
                     )
 
                 for (key, observation), diagnosis_mission in zip(
@@ -461,9 +528,32 @@ def execute(arguments: list[str]) -> bool:
                 executor.submit(investigate_one, observation)
                 for observation in browser_targets
             ]
-            for future in as_completed(futures):
-                observation_id, finding = future.result()
-                jazz_findings[observation_id] = finding
+            pending = {future: observation for future, observation in zip(futures, browser_targets, strict=True)}
+            completed = 0
+            frame = 0
+            last_reported = -1
+            total_browser = len(pending)
+            while pending:
+                done, _ = wait(pending, timeout=0.12, return_when=FIRST_COMPLETED)
+                frame += 1
+                if not done:
+                    if sys.stdout.isatty():
+                        _draw_progress("JAZZ", completed, total_browser, Theme.JAZZ, frame)
+                    continue
+                for future in done:
+                    pending.pop(future)
+                    observation_id, finding = future.result()
+                    jazz_findings[observation_id] = finding
+                    completed += 1
+                if sys.stdout.isatty():
+                    _draw_progress("JAZZ", completed, total_browser, Theme.JAZZ, frame)
+                else:
+                    interval = max(1, total_browser // 10)
+                    if completed == total_browser or completed - last_reported >= interval:
+                        _draw_progress("JAZZ", completed, total_browser, Theme.JAZZ, frame)
+                        last_reported = completed
+            if sys.stdout.isatty():
+                print()
 
     jazz_evidence_path = ""
     if jazz_findings:
