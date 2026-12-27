@@ -24,16 +24,23 @@ class Bumblebee(Autobot):
         target_validator: Callable[[str], None] | None = None,
     ) -> None:
         self._client = client or HttpClient()
-        self._target_validator = target_validator or validate_target
+
+    def __enter__(self) -> "Bumblebee":
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        close = getattr(self._client, "close", None)
+        if callable(close):
+            close()
 
     def monitor(self, target: str) -> Observation:
-        """Perform one bounded HTTP check without following redirects."""
+        """Perform one bounded HTTP check without downloading the response body."""
 
         observed_at = datetime.now(timezone.utc)
         safe_target = sanitize_url(target)
 
         try:
-            self._target_validator(target)
+            (self._target_validator or validate_target)(target)
         except ValueError:
             return Observation(
                 target=safe_target,
@@ -49,25 +56,29 @@ class Bumblebee(Autobot):
                 target,
                 timeout=10,
                 allow_redirects=False,
+                stream=True,
             )
-            duration_ms = (monotonic() - started) * 1000
-            status_code = response.status_code
-            redirect_location = response.headers.get("Location")
-            return Observation(
-                target=safe_target,
-                check_type="http",
-                outcome="success" if status_code < 400 else "failure",
-                observed_at=observed_at,
-                duration_ms=duration_ms,
-                status_code=status_code,
-                final_url=sanitize_url(response.url),
-                redirect_location=(
-                    sanitize_url(redirect_location)
-                    if redirect_location
-                    else None
-                ),
-                error_kind="http_error" if status_code >= 400 else None,
-            )
+            try:
+                duration_ms = (monotonic() - started) * 1000
+                status_code = response.status_code
+                redirect_location = response.headers.get("Location")
+                return Observation(
+                    target=safe_target,
+                    check_type="http",
+                    outcome="success" if status_code < 400 else "failure",
+                    observed_at=observed_at,
+                    duration_ms=duration_ms,
+                    status_code=status_code,
+                    final_url=sanitize_url(response.url),
+                    redirect_location=(
+                        sanitize_url(redirect_location)
+                        if redirect_location
+                        else None
+                    ),
+                    error_kind="http_error" if status_code >= 400 else None,
+                )
+            finally:
+                response.close()
         except requests.Timeout:
             error_kind = "timeout"
         except requests.ConnectionError:
