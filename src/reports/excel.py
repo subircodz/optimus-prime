@@ -1,5 +1,6 @@
 """Styled Excel reports for batch monitoring results."""
 
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -30,7 +31,7 @@ def write_batch_report(
     summary.append(["Total targets", len(observations)])
     summary.append(["Responding", len(observations) - len(failed)])
     summary.append(["Failed", len(failed)])
-    summary.append(["Generated (UTC)", __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()])
+    summary.append(["Generated (UTC)", datetime.now(timezone.utc).isoformat()])
     summary.append([])
     summary.append(["Failure category", "Count"])
     categories: dict[str, int] = {}
