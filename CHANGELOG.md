@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 ### Added
-- Normalized immutable HTTP observation model.
+- Normalized immutable HTTP observation model with unique IDs and UTC timestamps.
+- Optimus Prime mission coordinator and case-insensitive specialist registry.
 - Bumblebee's first real HTTP availability check.
 - Initial target validation for HTTP(S), credentials, localhost, private/reserved IPs, and DNS results.
 - Unit tests for observation serialization, monitoring outcomes, and target validation.
