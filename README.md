@@ -99,11 +99,13 @@ The repository includes:
 
 The production monitoring pipeline and incident intelligence engine are **not implemented yet**. The next implementation milestone is a small, testable monitoring observation model, followed by deterministic incident grouping and timeline construction.
 
-## Roadmap
+## Roadmap and design
 
-See [ROADMAP.md](ROADMAP.md) for the release plan and [ARCHITECTURE.md](ARCHITECTURE.md) for system boundaries.
+- [ROADMAP.md](ROADMAP.md) — release milestones.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system boundaries and data flow.
+- [Incident Intelligence design](docs/incident-intelligence.md) — observation, incident, correlation, hypothesis, and testing contracts.
 
-The first engineering milestone remains reliable website monitoring. Incident intelligence will be introduced incrementally after real observations can be collected and stored. It will not be built on simulated data.
+The first implementation milestone remains reliable website monitoring. Incident intelligence will be introduced incrementally after real observations can be collected and stored. It will not be built on simulated data.
 
 ## Security considerations
 
