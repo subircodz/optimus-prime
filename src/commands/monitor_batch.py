@@ -472,16 +472,22 @@ def execute(arguments: list[str]) -> bool:
                     "root_cause_assessment": json.loads(assessment_json),
                 })
         if evidence_records:
-            evidence_dir = Path("reports")
-            evidence_dir.mkdir(exist_ok=True)
-            evidence_file = evidence_dir / f"jazz-batch-{batch_id}.json"
-            evidence_file.write_text(
-                json.dumps({"batch_id": batch_id, "investigations": evidence_records}, indent=2),
-                encoding="utf-8",
-            )
-            jazz_evidence_path = str(evidence_file)
-            for finding in jazz_findings.values():
-                finding["evidence_file"] = jazz_evidence_path
+            try:
+                evidence_dir = Path("reports")
+                evidence_dir.mkdir(exist_ok=True)
+                evidence_file = evidence_dir / f"jazz-batch-{batch_id}.json"
+                evidence_file.write_text(
+                    json.dumps(
+                        {"batch_id": batch_id, "investigations": evidence_records},
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+                jazz_evidence_path = str(evidence_file)
+                for finding in jazz_findings.values():
+                    finding["evidence_file"] = jazz_evidence_path
+            except OSError:
+                speaker.jazz("Browser findings were collected, but the JSON evidence file could not be saved.")
 
     output_path = options.output or Path(f"optimus-batch-{batch_id}.xlsx")
     try:
