@@ -1,8 +1,9 @@
-"""SQLite-backed evidence storage for observations and diagnostics."""
+"""SQLite-backed evidence storage with resumable, idempotent batch claims."""
 
+import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from src.models.diagnostic import Diagnostic
@@ -10,7 +11,7 @@ from src.models.observation import Observation
 
 
 class EvidenceStore:
-    """Persist immutable monitoring evidence in a local SQLite database."""
+    """Persist immutable evidence and coordinate duplicate batch submissions."""
 
     def __init__(self, database_path: str | Path | None = None) -> None:
         if database_path is None:
@@ -27,9 +28,14 @@ class EvidenceStore:
             path.parent.mkdir(parents=True, exist_ok=True)
             database_path = path
 
-        self._connection = sqlite3.connect(str(database_path))
+        self._connection = sqlite3.connect(
+            str(database_path),
+            timeout=30,
+        )
         self._connection.row_factory = sqlite3.Row
         self._connection.execute("PRAGMA foreign_keys = ON")
+        self._connection.execute("PRAGMA busy_timeout = 30000")
+        self._connection.execute("PRAGMA journal_mode = WAL")
         self._initialize()
 
     def _initialize(self) -> None:
@@ -47,6 +53,16 @@ class EvidenceStore:
                 redirect_location TEXT,
                 error_kind TEXT
             )
+            """
+        )
+        self._ensure_column("observations", "attempts", "INTEGER NOT NULL DEFAULT 1")
+        self._ensure_column("observations", "retry_errors", "TEXT NOT NULL DEFAULT '[]'")
+        self._ensure_column("observations", "idempotency_key", "TEXT")
+        self._connection.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_observations_idempotency
+            ON observations (idempotency_key)
+            WHERE idempotency_key IS NOT NULL
             """
         )
         self._connection.execute(
@@ -77,21 +93,137 @@ class EvidenceStore:
             ON diagnostics (observation_id, created_at DESC)
             """
         )
+        self._connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS check_claims (
+                idempotency_key TEXT PRIMARY KEY,
+                status TEXT NOT NULL CHECK(status IN ('running', 'completed')),
+                lease_until TEXT,
+                observation_id TEXT,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
         self._connection.commit()
 
+    def _ensure_column(self, table: str, column: str, declaration: str) -> None:
+        columns = {
+            row["name"]
+            for row in self._connection.execute(f"PRAGMA table_info({table})")
+        }
+        if column not in columns:
+            self._connection.execute(
+                f"ALTER TABLE {table} ADD COLUMN {column} {declaration}"
+            )
+
+    def claim_check(
+        self,
+        idempotency_key: str,
+        lease_seconds: int = 180,
+    ) -> bool:
+        """Atomically claim a target check, or reject a duplicate active/completed run."""
+
+        if lease_seconds < 1:
+            raise ValueError("lease_seconds must be at least 1")
+
+        now = datetime.now(timezone.utc)
+        now_text = now.isoformat()
+        lease_text = (now + timedelta(seconds=lease_seconds)).isoformat()
+        connection = self._connection
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            row = connection.execute(
+                "SELECT status, lease_until FROM check_claims WHERE idempotency_key = ?",
+                (idempotency_key,),
+            ).fetchone()
+
+            if row is None:
+                connection.execute(
+                    """
+                    INSERT INTO check_claims (
+                        idempotency_key, status, lease_until, updated_at
+                    ) VALUES (?, 'running', ?, ?)
+                    """,
+                    (idempotency_key, lease_text, now_text),
+                )
+                claimed = True
+            elif row["status"] == "completed":
+                claimed = False
+            elif row["lease_until"] and row["lease_until"] > now_text:
+                claimed = False
+            else:
+                connection.execute(
+                    """
+                    UPDATE check_claims
+                    SET status = 'running', lease_until = ?, observation_id = NULL,
+                        updated_at = ?
+                    WHERE idempotency_key = ?
+                    """,
+                    (lease_text, now_text, idempotency_key),
+                )
+                claimed = True
+
+            connection.commit()
+            return claimed
+        except Exception:
+            connection.rollback()
+            raise
+
+    def complete_check(self, idempotency_key: str, observation_id: str) -> None:
+        """Mark a claimed check complete after its observation is persisted."""
+
+        with self._connection:
+            self._connection.execute(
+                """
+                UPDATE check_claims
+                SET status = 'completed', lease_until = NULL,
+                    observation_id = ?, updated_at = ?
+                WHERE idempotency_key = ?
+                """,
+                (
+                    observation_id,
+                    datetime.now(timezone.utc).isoformat(),
+                    idempotency_key,
+                ),
+            )
+
+    def release_check(self, idempotency_key: str) -> None:
+        """Release an unfinished claim so a later run can safely retry it."""
+
+        with self._connection:
+            self._connection.execute(
+                """
+                DELETE FROM check_claims
+                WHERE idempotency_key = ? AND status = 'running'
+                """,
+                (idempotency_key,),
+            )
+
+    def get_observation_by_idempotency_key(
+        self,
+        idempotency_key: str,
+    ) -> Observation | None:
+        """Return the already-persisted result for a batch target, if any."""
+
+        row = self._connection.execute(
+            "SELECT * FROM observations WHERE idempotency_key = ?",
+            (idempotency_key,),
+        ).fetchone()
+        return self._to_observation(row) if row is not None else None
+
     def save_observation(self, observation: Observation) -> bool:
-        """Save an observation once; return False for a duplicate ID."""
+        """Save an observation once; duplicate IDs or idempotency keys are ignored."""
 
         with self._connection:
             cursor = self._connection.execute(
                 """
                 INSERT INTO observations (
                     id, target, check_type, outcome, observed_at,
-                    duration_ms, status_code, final_url,
-                    redirect_location, error_kind
+                    duration_ms, status_code, final_url, redirect_location,
+                    error_kind, attempts, retry_errors, idempotency_key
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(id) DO NOTHING
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
                 """,
                 (
                     observation.id,
@@ -104,6 +236,9 @@ class EvidenceStore:
                     observation.final_url,
                     observation.redirect_location,
                     observation.error_kind,
+                    observation.attempts,
+                    json.dumps(observation.retry_errors),
+                    observation.idempotency_key,
                 ),
             )
         return cursor.rowcount == 1
@@ -174,10 +309,7 @@ class EvidenceStore:
 
         return [self._to_observation(row) for row in rows]
 
-    def list_diagnostics(
-        self,
-        observation_id: str,
-    ) -> list[Diagnostic]:
+    def list_diagnostics(self, observation_id: str) -> list[Diagnostic]:
         """Return diagnostics linked to one observation."""
 
         rows = self._connection.execute(
@@ -203,6 +335,9 @@ class EvidenceStore:
             final_url=row["final_url"],
             redirect_location=row["redirect_location"],
             error_kind=row["error_kind"],
+            attempts=row["attempts"],
+            retry_errors=tuple(json.loads(row["retry_errors"])),
+            idempotency_key=row["idempotency_key"],
         )
 
     @staticmethod
