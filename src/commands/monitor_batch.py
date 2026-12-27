@@ -395,7 +395,7 @@ def execute(arguments: list[str]) -> bool:
         def investigate_one(observation: Observation) -> tuple[str, dict[str, str]]:
             jazz = Jazz(
                 browser_adapter=PlaywrightBrowserAdapter(
-                    timeout_ms=int(options.timeout * 1000)
+                    timeout_ms=max(1000, int(options.timeout * 1000))
                 )
             )
             coordinator = OptimusPrime(AutobotRegistry([Ironhide(), jazz]))
