@@ -23,9 +23,13 @@ class FakeSession:
 
 def test_http_client_disables_ambient_proxies_and_sets_connection_limits(monkeypatch):
     session = FakeSession()
+    def make_client(**kwargs):
+        session.init_kwargs = kwargs
+        return session
+
     monkeypatch.setattr(
         "src.engines.http.client.httpx.Client",
-        lambda **kwargs: session,
+        make_client,
     )
 
     client = HttpClient(max_connections=17)
