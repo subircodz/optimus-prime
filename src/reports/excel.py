@@ -51,6 +51,7 @@ def write_batch_report(
         "Earlier Retry Failures",
         "Duration (ms)",
         "Final URL",
+        "RCA Category",
         "Jazz RCA",
         "RCA Status",
         "RCA Confidence",
@@ -69,6 +70,7 @@ def write_batch_report(
             ", ".join(item.retry_errors) or "None",
             round(item.duration_ms, 2) if item.duration_ms is not None else None,
             item.final_url,
+            jazz.get("category", "not_run"),
             jazz.get("summary", "Not run. Use investigate or enable browser checks."),
             jazz.get("status", "not_run"),
             jazz.get("confidence", "not_run"),
@@ -102,7 +104,7 @@ def write_batch_report(
 
     summary.column_dimensions["A"].width = 28
     summary.column_dimensions["B"].width = 48
-    widths = [42, 14, 24, 72, 12, 34, 16, 42, 72, 18, 18, 38]
+    widths = [42, 14, 24, 72, 12, 34, 16, 42, 24, 72, 18, 18, 38]
     for index, width in enumerate(widths, start=1):
         sheet.column_dimensions[get_column_letter(index)].width = width
     summary.freeze_panes = "A2"
