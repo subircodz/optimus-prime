@@ -245,3 +245,27 @@ def test_bumblebee_honors_retry_after_with_a_configured_upper_bound():
 
     assert result.outcome == "success"
     assert delays == [2]
+
+
+def test_bumblebee_captures_generic_httpx_error_without_retrying():
+    request = httpx.Request("GET", "https://example.com")
+    response = httpx.Response(500, request=request)
+    error = httpx.HTTPStatusError(
+        "status failure",
+        request=request,
+        response=response,
+    )
+    client = FakeClient(error=error)
+    bee = Bumblebee(
+        client=client,
+        target_validator=lambda _: None,
+        max_attempts=3,
+        sleep=lambda _: None,
+    )
+
+    result = bee.monitor("https://example.com")
+
+    assert result.outcome == "failure"
+    assert result.error_kind == "httpx_error"
+    assert result.attempts == 1
+    assert len(client.calls) == 1
