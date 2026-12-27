@@ -1,27 +1,19 @@
 # Changelog
 
-All notable changes to this project will be documented here.
-
-This project follows Keep a Changelog principles and Semantic Versioning.
-
 ## [Unreleased]
 
+### Added
+- Normalized immutable HTTP observation model.
+- Bumblebee's first real HTTP availability check.
+- Initial target validation for HTTP(S), credentials, localhost, private/reserved IPs, and DNS results.
+- Unit tests for observation serialization, monitoring outcomes, and target validation.
+- Pytest and Ruff development dependencies.
+
 ### Changed
+- Replaced simulated monitor output with an actual bounded HTTP request.
+- Disabled automatic redirect following until redirect destinations can be safely validated.
+- Corrected invalid TOML syntax in project metadata.
+- Updated the roadmap to reflect implemented monitoring work and remaining security limitations.
 
-- Clarified Optimus Prime's direction as a website monitoring and operational intelligence platform.
-- Defined incident intelligence as an evidence-first capability built on normalized monitoring observations.
-- Updated architecture and roadmap to distinguish observations, correlations, and unverified hypotheses.
-
-### Added
-
-- Incident intelligence design document.
-- Security guidance for outbound URL monitoring and SSRF risks.
-
-## [v0.1.0] - Repository Foundation
-
-### Added
-
-- Initialized the Optimus Prime repository.
-- Established the initial project structure and command-center prototype.
-- Created foundational project documentation and engineering standards.
-- Defined the initial architecture and roadmap.
+### Security
+- Documented that current DNS validation is not a complete SSRF boundary and that the prototype must not be exposed as a public multi-user URL fetcher.
