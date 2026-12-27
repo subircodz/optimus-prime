@@ -8,7 +8,7 @@ Jazz is not a magical root-cause oracle. It collects browser evidence, identifie
 
 ## Evidence Jazz collects
 
-A Playwright-based browser adapter should capture only the minimum required evidence:
+The optional Playwright browser adapter captures only the minimum required evidence:
 
 - Navigation outcome, redirect chain, document response status and timing.
 - DOM content-ready and load milestones.
@@ -77,12 +77,12 @@ A failed API request is an observed symptom. It does not prove why the API faile
 - Redact secrets and sensitive page data before persistence.
 - Keep traces/screenshots on a short configurable retention period.
 
-## Implementation sequence
+## Current implementation\n\nThe repository now includes an optional Playwright adapter, per-request URL policy checks, navigation status, failed request and response metadata, console error categories, uncaught JavaScript exception types, and deterministic RCA rules. The `investigate <url>` command runs a single browser investigation and saves sanitized JSON evidence under `reports/`. Batch monitoring can invoke Jazz for a bounded number of failed targets with `--browser`. Browser checks use a separate concurrency limit.\n\nConnection-time destination pinning is not implemented. Browser-side URL checks do not eliminate DNS rebinding risk. Do not expose the browser collector as a public URL-fetching service.\n\n## Implementation sequence
 
 1. Add the typed RootCauseAssessment model and validation tests.
-2. Add an optional Playwright dependency and isolated browser adapter.
-3. Capture navigation, console, page exception and failed-request evidence.
-4. Add deterministic rules for common frontend and browser failure modes.
+2. [x] Add an optional Playwright dependency and isolated browser adapter.
+3. [x] Capture navigation, console, page exception and failed-request evidence.
+4. [x] Add deterministic rules for common frontend and browser failure modes.
 5. Link Jazz assessments to Bumblebee observations and Ratchet diagnostics.
 6. Add safe screenshot/trace retention and redaction.
 7. Add controlled tests using local fixture websites that simulate known failure modes.
