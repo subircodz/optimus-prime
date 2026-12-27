@@ -12,6 +12,7 @@ def execute(arguments: list[str]) -> bool:
     print(" version           Show platform version")
     print(" monitor <url>     Check a website with Bumblebee")
     print(" history [url]     Show saved monitoring observations")
+    print(" incidents         Correlate recent failures with Prowl")
     print(" clear             Clear the console")
     print(" exit              Shutdown Optimus Prime")
     print()
