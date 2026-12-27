@@ -202,19 +202,19 @@ def test_execute_updates_mission_with_structured_result():
     assert result.completed_at.tzinfo == timezone.utc
 
 
-def test_monitor_many_preserves_order_and_respects_worker_limit():
+def test_monitor_many_handles_1000_targets_with_bounded_workers():
     client = FakeClient()
     bee = Bumblebee(client=client, target_validator=lambda _: None)
 
     results = bee.monitor_many(
-        [f"https://site-{index}.example" for index in range(12)],
-        max_workers=3,
+        [f"https://site-{index}.example" for index in range(1000)],
+        max_workers=50,
     )
 
-    assert len(results) == 12
+    assert len(results) == 1000
     assert results[0].target == "https://site-0.example"
-    assert results[-1].target == "https://site-11.example"
-    assert 1 < client.max_active <= 3
+    assert results[-1].target == "https://site-999.example"
+    assert 1 < client.max_active <= 50
 
 
 def test_context_manager_closes_http_client():
