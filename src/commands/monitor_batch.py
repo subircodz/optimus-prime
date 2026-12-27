@@ -230,6 +230,7 @@ def execute(arguments: list[str]) -> bool:
                         AutobotRegistry([ironhide, bumblebee, ratchet])
                     )
 
+                    speaker.ironhide("Checking every target before any HTTP or browser connection.")
                     security_missions = [
                         Mission(
                             name="Batch target safety assessment",
@@ -274,6 +275,9 @@ def execute(arguments: list[str]) -> bool:
                             )
 
                     if approved_targets:
+                        speaker.bumblebee(
+                            f"Monitoring {len(approved_targets)} approved targets with bounded HTTPX concurrency."
+                        )
                         http_missions = [
                             Mission(
                                 name="Batch website availability",
@@ -297,6 +301,7 @@ def execute(arguments: list[str]) -> bool:
                                 idempotency_key=key,
                             )
 
+                    speaker.ratchet("Classifying the final HTTP outcomes and preserving retry evidence.")
                     diagnosis_missions = [
                         Mission(
                             name="Batch technical diagnosis",
@@ -439,6 +444,12 @@ def execute(arguments: list[str]) -> bool:
         print("Failed Targets (first 50)")
         for observation in failed[:50]:
             retry_text = ", ".join(observation.retry_errors) or "none"
+            print(
+                f"\033[91m✖ {observation.target} | "
+                f"{observation.error_kind or 'unknown'} | "
+                f"attempts={observation.attempts} | "
+                f"HTTP={observation.status_code or 'no response'}\033[0m"
+            )
             report({
                 "Target": observation.target,
                 "Final Error": observation.error_kind or "unknown",
