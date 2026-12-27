@@ -1,4 +1,5 @@
 name: Tests
+# Core test suite runs on Linux, Windows and macOS; browser smoke remains on Linux.
 
 on:
   push:
