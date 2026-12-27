@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from dataclasses import replace
 import sqlite3
 
 import pytest
@@ -124,18 +125,8 @@ def test_evidence_store_round_trips_retry_history_and_idempotency_key():
 def test_evidence_store_enforces_idempotency_key_uniqueness():
     first = make_observation()
     second = make_observation()
-    first = Observation(
-        **{
-            **first.__dict__,
-            "idempotency_key": "same-logical-check",
-        }
-    )
-    second = Observation(
-        **{
-            **second.__dict__,
-            "idempotency_key": "same-logical-check",
-        }
-    )
+    first = replace(first, idempotency_key="same-logical-check")
+    second = replace(second, idempotency_key="same-logical-check")
 
     with EvidenceStore(":memory:") as store:
         assert store.save_observation(first) is True
