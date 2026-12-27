@@ -99,10 +99,12 @@ class Bumblebee(Autobot):
         """Return a safe category and whether the failure is worth retrying."""
 
         cause = error.__cause__
-        if isinstance(cause, ssl.SSLError):
-            return "tls_error", False
-        if isinstance(cause, socket.gaierror):
-            return "dns_error", True
+        while cause is not None:
+            if isinstance(cause, ssl.SSLError):
+                return "tls_error", False
+            if isinstance(cause, socket.gaierror):
+                return "dns_error", True
+            cause = cause.__cause__ or cause.__context__
         if isinstance(error, httpx.ConnectTimeout):
             return "connect_timeout", True
         if isinstance(error, httpx.ConnectError):
@@ -191,6 +193,9 @@ class Bumblebee(Autobot):
                     retry_errors.append(final_error)
                     self._delay(attempt)
                     continue
+                break
+            except httpx.HTTPError:
+                final_error = "httpx_error"
                 break
             finally:
                 if response is not None:
