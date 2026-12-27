@@ -86,7 +86,7 @@ def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
     monkeypatch.setattr(monitor_batch, "mission_report", lambda title: None)
     monkeypatch.setattr(monitor_batch, "report", lambda items: None)
 
-    args = [str(targets_file), "--workers", "2"]
+    args = [str(targets_file), "--workers", "50"]
     assert monitor_batch.execute(args) is True
     assert len(calls) == 1000
 
