@@ -9,6 +9,8 @@ def execute(arguments: list[str]) -> bool:
     print("------------------")
     print(" help              Show available commands")
     print(" status            Show platform status")
+    print(" team              Show the Autobot team and responsibilities")
+    print(" investigate <url> Run Jazz browser investigation and RCA")
     print(" version           Show platform version")
     print(" monitor <url>     Check a website with Bumblebee")
     print(" monitor-batch <file> [options]  Monitor a URL list concurrently")
