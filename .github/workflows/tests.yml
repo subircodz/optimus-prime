@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install test dependencies
-        run: python -m pip install "requests>=2.32,<3" "pytest>=8,<9"
+      - name: Install project and test dependencies
+        run: python -m pip install -e ".[dev]"
       - name: Run unit tests
         run: python -m pytest -q
