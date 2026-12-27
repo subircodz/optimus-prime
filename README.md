@@ -28,10 +28,11 @@ The first working mission path is implemented: Optimus Prime routes work to dedi
 - Reports the policy rule and explicitly warns that this is not production-grade SSRF protection.
 
 **Bumblebee**
-- Performs real HTTP GET checks with a 10-second timeout.
-- Rejects obvious local/private targets and credentialed URLs.
+- Uses HTTPX with pooled connections and a configurable connection limit.
+- Runs bounded concurrent checks through `monitor-batch`, with 50 workers by default and a hard cap of 200.
+- Retries transient connection, timeout, protocol and selected HTTP status failures with bounded exponential backoff and jitter.
+- Records the final error category, attempt count and earlier retry failures.
 - Does not follow redirects or download response bodies.
-- Records status, duration, final URL, redirect location, and structured errors.
 - Ignores ambient HTTP proxy environment variables.
 
 **Ratchet**
@@ -47,7 +48,7 @@ The first working mission path is implemented: Optimus Prime routes work to dedi
 - Produces evidence-linked timelines and unverified hypotheses.
 - Does not claim that correlated failures share a root cause.
 
-The `history [url]` command displays saved checks and diagnoses. The `incidents` command asks Prowl to analyze recent stored failures.
+The `history [url]` command displays saved checks and diagnoses. The `incidents` command asks Prowl to analyze recent stored failures. `monitor-batch targets.txt` runs a resumable batch of URLs.
 - Includes unit tests for missions, specialist delegation, observations, HTTP transport, storage, and target validation.
 
 Run a check from the command center:
@@ -60,12 +61,13 @@ Then enter:
 
 ```text
 monitor https://Example.com/Status
+monitor-batch targets.txt --workers 50 --retries 2 --timeout 10
 history
 history https://Example.com/Status
 incidents
 ```
 
-Observations are stored in `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to use another data directory.
+Put one URL per line in `targets.txt` (blank lines and `#` comments are ignored). The default batch ID is derived from the unique target list, so rerunning the same list skips completed checks. Supply a new `--batch-id` to intentionally start a fresh logical run. SQLite stores observations, retry history, diagnoses and atomic check claims in `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to use another data directory.
 
 Install dependencies:
 
@@ -100,7 +102,7 @@ The initial Prowl correlation capability is deliberately limited. Full incident 
 
 ## Project status
 
-The project is in active foundation development. Optimus Prime delegates target safety checks to Ironhide, HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Browser automation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection beyond the initial local gate, and notifications are still planned.
+The project is in active foundation development. Optimus Prime delegates target safety checks to Ironhide, HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Jazz's browser-based investigation and RCA engine, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection beyond the initial local gate, and notifications are still planned.
 
 ## Documentation
 
