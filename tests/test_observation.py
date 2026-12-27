@@ -46,3 +46,17 @@ def test_observation_rejects_negative_duration():
             observed_at=datetime.now(timezone.utc),
             duration_ms=-1,
         )
+
+def test_observation_round_trips_through_dictionary():
+    original = Observation(
+        target="https://example.com",
+        check_type="http",
+        outcome="success",
+        observed_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        duration_ms=18.0,
+        status_code=200,
+    )
+
+    restored = Observation.from_dict(original.to_dict())
+
+    assert restored == original
