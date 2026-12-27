@@ -12,6 +12,7 @@ from src.commands.help import execute as help_command
 from src.commands.history import execute as history
 from src.commands.incidents import execute as incidents
 from src.commands.monitor import execute as monitor
+from src.commands.monitor_batch import execute as monitor_batch
 from src.commands.status import execute as status
 from src.commands.version import execute as version
 
@@ -28,6 +29,7 @@ class MissionDispatcher:
             "exit": exit_program,
             "quit": exit_program,
             "monitor": monitor,
+            "monitor-batch": monitor_batch,
             "history": history,
             "incidents": incidents,
         }
