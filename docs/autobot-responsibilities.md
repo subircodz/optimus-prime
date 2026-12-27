@@ -1,6 +1,6 @@
 # Autobot Responsibilities
 
-> Status: Responsibility model; Bumblebee implementation started
+> Status: Responsibility model; Optimus Prime and Bumblebee have initial implementations
 > Scope: Initial specialist roster for Optimus Prime
 
 ## Core rule
@@ -146,8 +146,9 @@ Bumblebee's `monitor.py` now contains the first working specialist implementatio
 
 ## Implementation order
 
-1. Stabilize mission and result contracts.
-2. [x] Implement Bumblebee's first real HTTP check and normalized observation.
+1. [x] Stabilize the initial mission model and specialist registry.
+2. [x] Implement Optimus Prime's first mission coordinator.
+3. [x] Implement Bumblebee's first real HTTP check and normalized observation.
 3. Implement the Evidence Store and Report Engine.
 4. Implement Jazz's browser checks using a separate browser adapter.
 5. Implement Ratchet's deterministic diagnostic classification.
