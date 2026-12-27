@@ -12,6 +12,14 @@ from src.autobots.ratchet import Ratchet
 from src.models.observation import Observation
 
 
+def _safe_excel_value(value: object) -> object:
+    """Prevent untrusted text from being interpreted as an Excel formula."""
+
+    if isinstance(value, str) and value.lstrip(" \\t\\r").startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 def write_batch_report(
     output_path: Path,
     observations: Sequence[Observation],
@@ -61,7 +69,7 @@ def write_batch_report(
     for item in failed:
         diagnosis = ratchet.diagnose(item)
         jazz = findings.get(item.id, {})
-        sheet.append([
+        sheet.append([_safe_excel_value(value) for value in [
             item.target,
             item.status_code,
             item.error_kind or "unknown",
@@ -75,7 +83,7 @@ def write_batch_report(
             jazz.get("status", "not_run"),
             jazz.get("confidence", "not_run"),
             jazz.get("evidence_ids", ""),
-        ])
+        ]])
         cell = sheet.cell(sheet.max_row, 1)
         if item.target.startswith(("https://", "http://")):
             cell.hyperlink = item.target
