@@ -141,15 +141,25 @@ def test_jazz_execute_requires_browser_evidence_and_returns_assessment():
     )
 
 
-def test_jazz_rejects_missing_browser_evidence():
+def test_jazz_execute_collects_browser_evidence_when_not_supplied():
+    browser = make_browser(navigation_outcome="failure", navigation_error_category="navigation_timeout")
+
+    class FakeAdapter:
+        def inspect(self, target):
+            assert target == browser.target
+            return browser
+
     mission = Mission(
         name="Browser RCA",
         assigned_to="Jazz",
-        target="https://example.com",
+        target=browser.target,
     )
 
-    with pytest.raises(ValueError, match="browser_observation"):
-        Jazz().execute(mission)
+    result = Jazz(browser_adapter=FakeAdapter()).execute(mission)
+
+    assert result.status == "Completed"
+    assert result.result["browser_observation"]["id"] == browser.id
+    assert "root_cause_assessment" in result.result
 
 
 def test_browser_observation_round_trips_serialization():
