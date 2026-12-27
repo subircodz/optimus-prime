@@ -16,7 +16,8 @@ def execute(arguments: list[str]) -> bool:
     speaker.optimus("Assigning the HTTP monitoring task to Bumblebee.")
     speaker.bumblebee("On it, Commander. I'll check the target and report facts.")
 
-    observation = Bumblebee().monitor(target)
+    with Bumblebee() as bumblebee:
+        observation = bumblebee.monitor(target)
 
     mission_report("Bumblebee HTTP Availability Report")
     report({
