@@ -17,7 +17,7 @@ The character names provide the project's identity. The actual boundaries are en
 |---|---|---|---|---|
 | **Optimus Prime** | Mission orchestration and final decision routing | Operator request, mission state, specialist results | Mission plan, assignments, consolidated result | Perform low-level HTTP/browser checks or fabricate specialist findings |
 | **Bumblebee** | HTTP website reconnaissance and availability checks | Validated target and monitoring policy | Availability, status, latency, redirect and transport observations | Browser automation, incident correlation, report formatting |
-| **Jazz** | Browser investigation and evidence-backed root-cause assessment | Target, browser journey and linked monitoring evidence | Browser telemetry, failed requests, console errors, user-impact findings and qualified RCA assessments | Perform HTTP monitoring independently, invent backend causes, or claim certainty without evidence |
+| **Jazz** | Browser investigation and evidence-backed root-cause assessment | Target, browser journey and linked monitoring evidence | Browser navigation, failed requests, console error categories, JavaScript exception types and qualified RCA assessments | Perform HTTP monitoring independently, invent backend causes, or claim certainty without evidence |
 | **Ratchet** | Technical diagnostics and health interpretation | Raw monitoring/browser observations and diagnostic context | Structured failure classification, diagnostic notes, recovery indicators | Change the monitored system or claim unsupported root causes |
 | **Ironhide** | Security and safety checks | Target configuration, network policy, observed security metadata | Security findings, policy violations, risk flags | Exploit targets, bypass safety policy, or perform remediation |
 | **Prowl** | Incident correlation and investigation timelines | Persisted normalized observations and diagnostic findings | Candidate incidents, ordered timelines, correlations and explicitly unverified hypotheses | Make network requests, run browser checks, or declare causation from timing alone |
@@ -28,7 +28,7 @@ The character names provide the project's identity. The actual boundaries are en
 
 Not every responsibility needs a character. These are shared platform components:
 
-- **Report Engine:** formats validated observations and incident records into console, JSON, CSV, or HTML outputs.
+- **Report Engine:** formats validated observations and incident records into coloured console output, JSON evidence, and styled Excel workbooks.
 - **Evidence Store:** persists observations and incident records.
 - **Notification Service:** delivers configured alerts after policy checks.
 - **Configuration and Policy:** owns target definitions, schedules, thresholds, and security rules.
