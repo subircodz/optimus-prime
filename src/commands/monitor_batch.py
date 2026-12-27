@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import sys
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -528,9 +528,32 @@ def execute(arguments: list[str]) -> bool:
                 executor.submit(investigate_one, observation)
                 for observation in browser_targets
             ]
-            for future in as_completed(futures):
-                observation_id, finding = future.result()
-                jazz_findings[observation_id] = finding
+            pending = {future: observation for future, observation in zip(futures, browser_targets, strict=True)}
+            completed = 0
+            frame = 0
+            last_reported = -1
+            total_browser = len(pending)
+            while pending:
+                done, _ = wait(pending, timeout=0.12, return_when=FIRST_COMPLETED)
+                frame += 1
+                if not done:
+                    if sys.stdout.isatty():
+                        _draw_progress("JAZZ", completed, total_browser, Theme.JAZZ, frame)
+                    continue
+                for future in done:
+                    pending.pop(future)
+                    observation_id, finding = future.result()
+                    jazz_findings[observation_id] = finding
+                    completed += 1
+                if sys.stdout.isatty():
+                    _draw_progress("JAZZ", completed, total_browser, Theme.JAZZ, frame)
+                else:
+                    interval = max(1, total_browser // 10)
+                    if completed == total_browser or completed - last_reported >= interval:
+                        _draw_progress("JAZZ", completed, total_browser, Theme.JAZZ, frame)
+                        last_reported = completed
+            if sys.stdout.isatty():
+                print()
 
     jazz_evidence_path = ""
     if jazz_findings:
