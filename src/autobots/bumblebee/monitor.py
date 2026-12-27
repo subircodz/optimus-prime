@@ -10,7 +10,7 @@ from src.autobots.base import Autobot
 from src.core.mission import Mission
 from src.engines.http.client import HttpClient
 from src.models.observation import Observation
-from src.shared.target_validation import validate_target
+from src.shared.target_validation import sanitize_url, validate_target
 
 
 class Bumblebee(Autobot):
@@ -30,12 +30,13 @@ class Bumblebee(Autobot):
         """Perform one bounded HTTP check without following redirects."""
 
         observed_at = datetime.now(timezone.utc)
+        safe_target = sanitize_url(target)
 
         try:
             self._target_validator(target)
         except ValueError:
             return Observation(
-                target=target,
+                target=safe_target,
                 check_type="http",
                 outcome="failure",
                 observed_at=observed_at,
@@ -53,14 +54,18 @@ class Bumblebee(Autobot):
             status_code = response.status_code
             redirect_location = response.headers.get("Location")
             return Observation(
-                target=target,
+                target=safe_target,
                 check_type="http",
                 outcome="success" if status_code < 400 else "failure",
                 observed_at=observed_at,
                 duration_ms=duration_ms,
                 status_code=status_code,
-                final_url=response.url,
-                redirect_location=redirect_location,
+                final_url=sanitize_url(response.url),
+                redirect_location=(
+                    sanitize_url(redirect_location)
+                    if redirect_location
+                    else None
+                ),
                 error_kind="http_error" if status_code >= 400 else None,
             )
         except requests.Timeout:
@@ -72,7 +77,7 @@ class Bumblebee(Autobot):
 
         duration_ms = (monotonic() - started) * 1000
         return Observation(
-            target=target,
+            target=safe_target,
             check_type="http",
             outcome="failure",
             observed_at=observed_at,
