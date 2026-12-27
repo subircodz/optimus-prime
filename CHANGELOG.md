@@ -5,7 +5,9 @@
 ### Added
 - Normalized immutable HTTP observation model with unique IDs and UTC timestamps.
 - Optimus Prime mission coordinator and case-insensitive specialist registry.
-- Bumblebee's first real HTTP availability check.
+- Bumblebee's HTTPX transport, pooled connections, bounded concurrent mission execution, and transient retry policy.
+- Resumable `monitor-batch` command with bounded workers, atomic SQLite claims, deterministic batch IDs, and idempotent persistence.
+- Observation retry history and structured HTTPX error categories.
 - Ratchet's deterministic HTTP diagnostic rules and evidence-linked diagnostic model.
 - Prowl's first time-window incident correlation engine and CLI command.
 - Ironhide's initial target-safety gate before HTTP monitoring.
@@ -18,7 +20,8 @@
 - Local SQLite evidence persistence and a CLI history command.
 
 ### Changed
-- Replaced simulated monitor output with an actual bounded HTTP request.
+- Replaced simulated monitor output with actual HTTPX requests.
+- Added bounded exponential backoff with jitter for transient network errors and selected retryable HTTP responses.
 - Routed monitor missions through Optimus Prime and persisted the resulting observations.
 - Disabled automatic redirect following until redirect destinations can be safely validated.
 - Corrected invalid TOML syntax in project metadata.
