@@ -24,12 +24,15 @@ from src.ui.layouts import mission_report, report
 def canonical_target(target: str) -> str:
     """Normalize scheme/host while preserving path and query semantics."""
 
-    parsed = urlsplit(target.strip())
+    try:
+        parsed = urlsplit(target.strip())
+        port = parsed.port
+    except ValueError:
+        return target.strip()
     scheme = parsed.scheme.lower()
     hostname = (parsed.hostname or "").lower()
     if ":" in hostname and not hostname.startswith("["):
         hostname = f"[{hostname}]"
-    port = parsed.port
     default_port = (scheme == "http" and port == 80) or (
         scheme == "https" and port == 443
     )
@@ -275,6 +278,14 @@ def execute(arguments: list[str]) -> bool:
                     store.release_check(key)
 
     except Exception as exc:
+        # Claims must be released after an interrupted run so it can resume now.
+        try:
+            with EvidenceStore() as cleanup_store:
+                for key in claimed:
+                    if key not in completed:
+                        cleanup_store.release_check(key)
+        except Exception:
+            pass
         # Do not leak exception messages, which can contain URLs or request data.
         speaker.optimus(
             f"The batch stopped safely ({type(exc).__name__}). "
