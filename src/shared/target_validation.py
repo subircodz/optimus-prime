@@ -7,12 +7,11 @@ Do not expose this prototype as a public, multi-user URL-fetching service.
 
 import ipaddress
 import socket
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 class TargetResolutionError(ValueError):
     """Raised when a hostname cannot currently be resolved safely."""
-
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 def validate_target(url: str) -> None:
