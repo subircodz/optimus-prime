@@ -37,13 +37,13 @@ def _draw_progress(stage: str, completed: int, total: int, color: str, frame: in
     ratio = completed / total if total else 1.0
     filled = int(width * ratio)
     bar = "#" * filled + "-" * (width - filled)
-    spinner = "|/-\\\\"[frame % 4]
+    spinner = "|/-\\"[frame % 4]
     line = (
         f"{color}{spinner} {stage:<13} [{bar}] "
         f"{completed:>5}/{total:<5} {ratio:>6.1%}{Theme.RESET}"
     )
     if sys.stdout.isatty():
-        print(f"\\r{line}", end="", flush=True)
+        print(f"\r{line}", end="", flush=True)
     else:
         print(line)
 
