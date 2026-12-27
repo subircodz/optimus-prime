@@ -1,0 +1,323 @@
+"""Run a resumable batch of website checks through Optimus Prime."""
+
+import argparse
+import hashlib
+from collections import Counter
+from dataclasses import replace
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+
+from src.autobots.bumblebee import Bumblebee
+from src.autobots.ironhide import Ironhide
+from src.autobots.optimus import OptimusPrime
+from src.autobots.ratchet import Ratchet
+from src.core import speaker
+from src.core.mission import Mission
+from src.core.registry import AutobotRegistry
+from src.models.observation import Observation
+from src.models.security_assessment import SecurityAssessment
+from src.shared.target_validation import sanitize_url
+from src.storage import EvidenceStore
+from src.ui.layouts import mission_report, report
+
+
+def canonical_target(target: str) -> str:
+    """Normalize scheme/host while preserving path and query semantics."""
+
+    parsed = urlsplit(target.strip())
+    scheme = parsed.scheme.lower()
+    hostname = (parsed.hostname or "").lower()
+    if ":" in hostname and not hostname.startswith("["):
+        hostname = f"[{hostname}]"
+    port = parsed.port
+    default_port = (scheme == "http" and port == 80) or (
+        scheme == "https" and port == 443
+    )
+    netloc = hostname if port is None or default_port else f"{hostname}:{port}"
+    return urlunsplit((scheme, netloc, parsed.path or "/", parsed.query, ""))
+
+
+def _read_targets(path: Path) -> list[str]:
+    """Read one URL per line, ignoring blanks/comments and duplicate targets."""
+
+    targets: list[str] = []
+    seen: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        target = line.strip()
+        if not target or target.startswith("#"):
+            continue
+        key = canonical_target(target)
+        if key not in seen:
+            seen.add(key)
+            targets.append(target)
+    return targets
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="monitor-batch",
+        description="Monitor one URL per line from a text file.",
+    )
+    parser.add_argument("file", type=Path, help="text file containing website URLs")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=50,
+        help="maximum concurrent checks (1-200; default: 50)",
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=2,
+        help="retries after the first attempt (0-5; default: 2)",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=10.0,
+        help="per-attempt HTTP timeout in seconds (default: 10)",
+    )
+    parser.add_argument(
+        "--batch-id",
+        help="stable ID for this logical batch; reuse it to resume/skip completed checks",
+    )
+    return parser
+
+
+def execute(arguments: list[str]) -> bool:
+    """Run a bounded, idempotent monitoring batch and persist its evidence."""
+
+    try:
+        options = _build_parser().parse_args(arguments)
+    except SystemExit:
+        return True
+
+    if not 1 <= options.workers <= 200:
+        speaker.optimus("--workers must be between 1 and 200.")
+        return True
+    if not 0 <= options.retries <= 5:
+        speaker.optimus("--retries must be between 0 and 5.")
+        return True
+    if options.timeout <= 0:
+        speaker.optimus("--timeout must be greater than zero.")
+        return True
+    if not options.file.is_file():
+        speaker.optimus(f"Target file not found: {options.file}")
+        return True
+
+    try:
+        targets = _read_targets(options.file)
+    except (OSError, UnicodeError):
+        speaker.optimus("I couldn't read the target file as UTF-8 text.")
+        return True
+
+    if not targets:
+        speaker.optimus("The target file contains no website URLs.")
+        return True
+
+    canonical_targets = [canonical_target(target) for target in targets]
+    batch_id = options.batch_id or hashlib.sha256(
+        "\n".join(sorted(canonical_targets)).encode("utf-8")
+    ).hexdigest()[:20]
+
+    keys = {
+        target: hashlib.sha256(
+            f"optimus-http-v1:{batch_id}:{canonical_target(target)}".encode("utf-8")
+        ).hexdigest()
+        for target in targets
+    }
+
+    claimed: dict[str, str] = {}
+    completed: set[str] = set()
+    results: list[Observation] = []
+    skipped = 0
+    already_running = 0
+
+    speaker.optimus(
+        f"Preparing {len(targets)} unique targets with at most "
+        f"{options.workers} concurrent workers."
+    )
+
+    try:
+        with EvidenceStore() as store:
+            for target in targets:
+                key = keys[target]
+                existing = store.get_observation_by_idempotency_key(key)
+                if existing is not None:
+                    results.append(existing)
+                    skipped += 1
+                    continue
+
+                if store.claim_check(key):
+                    claimed[key] = target
+                else:
+                    existing = store.get_observation_by_idempotency_key(key)
+                    if existing is not None:
+                        results.append(existing)
+                        skipped += 1
+                    else:
+                        already_running += 1
+
+            if claimed:
+                ironhide = Ironhide()
+                with Bumblebee(
+                    max_attempts=options.retries + 1,
+                    timeout=options.timeout,
+                    max_connections=options.workers,
+                ) as bumblebee:
+                    ratchet = Ratchet()
+                    optimus = OptimusPrime(
+                        AutobotRegistry([ironhide, bumblebee, ratchet])
+                    )
+
+                    security_missions = [
+                        Mission(
+                            name="Batch target safety assessment",
+                            assigned_to="Ironhide",
+                            target=target,
+                        )
+                        for target in claimed.values()
+                    ]
+                    security_results = optimus.execute_many(
+                        security_missions,
+                        max_workers=options.workers,
+                    )
+
+                    approved_targets: list[str] = []
+                    observations_by_key: dict[str, Observation] = {}
+
+                    for target, mission in zip(
+                        claimed.values(),
+                        security_results,
+                        strict=True,
+                    ):
+                        assessment = SecurityAssessment.from_dict(
+                            mission.result["security_assessment"]
+                        )
+                        key = keys[target]
+                        if assessment.allowed:
+                            approved_targets.append(target)
+                        else:
+                            observations_by_key[key] = Observation(
+                                target=sanitize_url(target),
+                                check_type="http",
+                                outcome="failure",
+                                observed_at=assessment.checked_at,
+                                error_kind="invalid_target",
+                                idempotency_key=key,
+                            )
+
+                    if approved_targets:
+                        http_missions = [
+                            Mission(
+                                name="Batch website availability",
+                                assigned_to="Bumblebee",
+                                target=target,
+                            )
+                            for target in approved_targets
+                        ]
+                        http_results = optimus.execute_many(
+                            http_missions,
+                            max_workers=options.workers,
+                        )
+                        for target, mission in zip(
+                            approved_targets,
+                            http_results,
+                            strict=True,
+                        ):
+                            key = keys[target]
+                            observations_by_key[key] = replace(
+                                Observation.from_dict(mission.result),
+                                idempotency_key=key,
+                            )
+
+                    diagnosis_missions = [
+                        Mission(
+                            name="Batch technical diagnosis",
+                            assigned_to="Ratchet",
+                            target=observation.target,
+                            result={"observation": observation.to_dict()},
+                        )
+                        for observation in observations_by_key.values()
+                    ]
+                    diagnosis_results = optimus.execute_many(
+                        diagnosis_missions,
+                        max_workers=options.workers,
+                    )
+
+                for (key, observation), diagnosis_mission in zip(
+                    observations_by_key.items(),
+                    diagnosis_results,
+                    strict=True,
+                ):
+                    saved = store.save_observation(observation)
+                    persisted = (
+                        observation
+                        if saved
+                        else store.get_observation_by_idempotency_key(key)
+                    )
+                    if persisted is None:
+                        raise RuntimeError("Observation persistence conflict")
+                    from src.models.diagnostic import Diagnostic
+
+                    diagnostic = Diagnostic.from_dict(
+                        diagnosis_mission.result["diagnostic"]
+                    )
+                    if persisted.id != diagnostic.observation_id:
+                        diagnostic = ratchet.diagnose(persisted)
+                    store.save_diagnostic(diagnostic)
+                    store.complete_check(key, persisted.id)
+                    completed.add(key)
+                    results.append(persisted)
+
+            for key in claimed:
+                if key not in completed:
+                    store.release_check(key)
+
+    except Exception as exc:
+        # Do not leak exception messages, which can contain URLs or request data.
+        speaker.optimus(
+            f"The batch stopped safely ({type(exc).__name__}). "
+            "Unfinished claims can be resumed using the same batch ID."
+        )
+        return True
+
+    failed = [item for item in results if item.outcome == "failure"]
+    successful = [item for item in results if item.outcome == "success"]
+    failures_by_kind = Counter(item.error_kind or "unknown" for item in failed)
+
+    mission_report("Optimus Prime Batch Monitoring Report")
+    report({
+        "Batch ID": batch_id,
+        "Unique Targets": str(len(targets)),
+        "Completed Results": str(len(results)),
+        "Responding": str(len(successful)),
+        "Failed After Retries": str(len(failed)),
+        "Skipped (Already Completed)": str(skipped),
+        "Skipped (Another Run Active)": str(already_running),
+        "Concurrency": str(options.workers),
+        "Maximum Attempts": str(options.retries + 1),
+    })
+
+    if failures_by_kind:
+        print()
+        print("Failure Categories")
+        for category, count in failures_by_kind.most_common():
+            report({category: str(count)})
+
+        print()
+        print("Failed Targets (first 50)")
+        for observation in failed[:50]:
+            retry_text = ", ".join(observation.retry_errors) or "none"
+            report({
+                "Target": observation.target,
+                "Final Error": observation.error_kind or "unknown",
+                "Attempts": str(observation.attempts),
+                "Earlier Failures": retry_text,
+                "HTTP": str(observation.status_code or "no response"),
+            })
+
+    speaker.optimus(
+        "Batch complete. Every finished result and diagnosis is stored locally."
+    )
+    return True
