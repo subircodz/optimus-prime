@@ -43,6 +43,11 @@ The first working mission path is implemented: Optimus Prime routes work to dedi
 - Saves observations and diagnostics in a local SQLite database.
 - Redacts URL query values and exception text from stored monitoring results.
 
+**Jazz (initial RCA rules, browser collector not yet connected)**
+- Interprets normalized browser evidence and produces qualified root-cause assessments.
+- Identifies evidence-backed missing frontend assets and TLS failures, probable API failures and browser navigation issues, and unknown causes when evidence is insufficient.
+- Does not claim private backend root causes from browser symptoms alone.
+
 **Prowl**
 - Groups failures into candidate incidents using a bounded time window.
 - Produces evidence-linked timelines and unverified hypotheses.
@@ -92,7 +97,7 @@ Do not expose this prototype as a public, multi-user URL-fetching service. A pro
 1. **Bumblebee:** reliable HTTP monitoring and normalized observations.
 2. **Evidence Store:** persistence and history.
 3. **Ratchet:** deterministic technical diagnostics.
-4. **Jazz:** browser-based checks through a separate browser adapter.
+4. **Jazz:** browser-based checks and evidence-backed root-cause assessments through a separate browser adapter.
 5. **Prowl:** candidate incident correlation and evidence timelines.
 6. **Ironhide:** stronger security policy and security-oriented checks.
 7. **Wheeljack:** integrations and engineering experiments.
@@ -102,7 +107,7 @@ The initial Prowl correlation capability is deliberately limited. Full incident 
 
 ## Project status
 
-The project is in active foundation development. Optimus Prime delegates target safety checks to Ironhide, HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Jazz's browser-based investigation and RCA engine, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection beyond the initial local gate, and notifications are still planned.
+The project is in active foundation development. Optimus Prime delegates target safety checks to Ironhide, HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Jazz's Playwright browser collector and live browser investigation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection beyond the initial local gate, and notifications are still planned.
 
 ## Documentation
 
