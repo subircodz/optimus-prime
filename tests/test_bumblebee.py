@@ -13,8 +13,9 @@ class FakeResponse:
     url = "https://example.com/"
     headers = {}
 
-    def __init__(self, status_code=200):
+    def __init__(self, status_code=200, headers=None):
         self.status_code = status_code
+        self.headers = headers or {}
         self.closed = False
 
     def close(self):
@@ -222,3 +223,25 @@ def test_context_manager_closes_http_client():
         pass
 
     assert client.closed is True
+
+
+def test_bumblebee_honors_retry_after_with_a_configured_upper_bound():
+    client = FakeClient(
+        responses=[
+            FakeResponse(429, headers={"Retry-After": "100"}),
+            FakeResponse(200),
+        ]
+    )
+    delays = []
+    bee = Bumblebee(
+        client=client,
+        target_validator=lambda _: None,
+        max_backoff=2,
+        sleep=delays.append,
+        jitter=lambda low, high: 0,
+    )
+
+    result = bee.monitor("https://example.com")
+
+    assert result.outcome == "success"
+    assert delays == [2]
