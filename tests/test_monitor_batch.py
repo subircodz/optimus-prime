@@ -1,4 +1,4 @@
-import csv
+from openpyxl import load_workbook
 from datetime import datetime, timezone
 from threading import Lock
 
@@ -87,7 +87,7 @@ def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
     monkeypatch.setattr(monitor_batch, "mission_report", lambda title: None)
     monkeypatch.setattr(monitor_batch, "report", lambda items: None)
 
-    output_file = tmp_path / "batch-results.csv"
+    output_file = tmp_path / "batch-results.xlsx"
     args = [
         str(targets_file),
         "--workers",
@@ -97,8 +97,10 @@ def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
     ]
     assert monitor_batch.execute(args) is True
     assert len(calls) == 1000
-    with output_file.open(encoding="utf-8", newline="") as report_file:
-        assert len(list(csv.DictReader(report_file))) == 1000
+    workbook = load_workbook(output_file, read_only=True)
+    assert workbook["Summary"]["B2"].value == 1000
+    assert workbook["Failed Websites"].max_row == 1
+    workbook.close()
 
     # The same logical input gets the same default batch ID and is not rechecked.
     assert monitor_batch.execute(args) is True
