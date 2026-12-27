@@ -6,6 +6,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.autobots.ironhide import Ironhide
+from src.autobots.optimus import OptimusPrime
+from src.core.mission import Mission
+from src.core.registry import AutobotRegistry
+from src.models.security_assessment import SecurityAssessment
+from src.models.browser_observation import BrowserObservation
+from src.models.root_cause_assessment import RootCauseAssessment
 from src.autobots.jazz import Jazz
 from src.autobots.jazz.browser import PlaywrightBrowserAdapter
 from src.core import speaker
@@ -24,24 +30,31 @@ def execute(arguments: list[str]) -> bool:
     except SystemExit:
         return True
 
-    security = Ironhide().inspect(options.url)
+    jazz = Jazz(
+        browser_adapter=PlaywrightBrowserAdapter(timeout_ms=options.timeout)
+    )
+    coordinator = OptimusPrime(AutobotRegistry([Ironhide(), jazz]))
+    security_mission = coordinator.execute(
+        Mission(name="Jazz target safety gate", assigned_to="Ironhide", target=options.url)
+    )
+    security = SecurityAssessment.from_dict(security_mission.result["security_assessment"])
     print(f"{Theme.IRONHIDE}{Icons.IRONHIDE} Ironhide: {security.summary}{Theme.RESET}")
     if not security.allowed:
         print(f"{Theme.ERROR}Blocked by {security.rule_id}. Jazz will not open this target.{Theme.RESET}")
         return True
 
     try:
-        jazz = Jazz(
-            browser_adapter=PlaywrightBrowserAdapter(timeout_ms=options.timeout)
+        mission = coordinator.execute(
+            Mission(name="Jazz browser investigation", assigned_to="Jazz", target=options.url)
         )
-        browser, assessment = jazz.investigate(options.url)
+        browser = BrowserObservation.from_dict(mission.result["browser_observation"])
+        assessment = RootCauseAssessment.from_dict(mission.result["root_cause_assessment"])
     except RuntimeError as exc:
         print(f"{Theme.ERROR}{Icons.ERROR} Jazz unavailable: {exc}{Theme.RESET}")
         return True
     except Exception as exc:
         print(f"{Theme.ERROR}{Icons.ERROR} Jazz investigation failed: {type(exc).__name__}{Theme.RESET}")
         return True
-
     color = Theme.SUCCESS if assessment.status == "evidence_backed" else (
         Theme.WARNING if assessment.status == "probable" else Theme.INFO
     )
