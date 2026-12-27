@@ -292,10 +292,11 @@ class Jazz(Autobot):
         """Read browser evidence and return a structured root-cause assessment."""
 
         raw_browser = mission.result.get("browser_observation")
-        if not isinstance(raw_browser, Mapping):
-            raise ValueError("Jazz requires browser_observation in mission.result")
-
-        browser = BrowserObservation.from_dict(raw_browser)
+        browser = (
+            BrowserObservation.from_dict(raw_browser)
+            if isinstance(raw_browser, Mapping)
+            else self.inspect(mission.target)
+        )
         raw_http = mission.result.get("http_observation")
         http = (
             Observation.from_dict(raw_http)
@@ -304,7 +305,10 @@ class Jazz(Autobot):
         )
         assessment = self.diagnose(browser, http)
 
-        mission.result = {"root_cause_assessment": assessment.to_dict()}
+        mission.result = {
+            "browser_observation": browser.to_dict(),
+            "root_cause_assessment": assessment.to_dict(),
+        }
         mission.status = "Completed"
         mission.completed_at = datetime.now(timezone.utc)
         return mission
