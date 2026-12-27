@@ -19,6 +19,8 @@ from src.core import speaker
 from src.core.mission import Mission
 from src.core.registry import AutobotRegistry
 from src.models.observation import Observation
+from src.models.browser_observation import BrowserObservation
+from src.models.root_cause_assessment import RootCauseAssessment
 from src.models.security_assessment import SecurityAssessment
 from src.shared.target_validation import sanitize_url
 from src.storage import EvidenceStore
@@ -388,7 +390,20 @@ def execute(arguments: list[str]) -> bool:
         )
 
         def investigate_one(observation: Observation) -> tuple[str, dict[str, str]]:
-            gate = Ironhide().inspect(observation.target)
+            jazz = Jazz(
+                browser_adapter=PlaywrightBrowserAdapter(
+                    timeout_ms=int(options.timeout * 1000)
+                )
+            )
+            coordinator = OptimusPrime(AutobotRegistry([Ironhide(), jazz]))
+            gate_mission = coordinator.execute(
+                Mission(
+                    name="Jazz browser target safety gate",
+                    assigned_to="Ironhide",
+                    target=observation.target,
+                )
+            )
+            gate = SecurityAssessment.from_dict(gate_mission.result["security_assessment"])
             if not gate.allowed:
                 return observation.id, {
                     "summary": f"Browser investigation blocked by Ironhide: {gate.rule_id}",
@@ -397,12 +412,16 @@ def execute(arguments: list[str]) -> bool:
                     "evidence_ids": "",
                 }
             try:
-                jazz = Jazz(
-                    browser_adapter=PlaywrightBrowserAdapter(
-                        timeout_ms=int(options.timeout * 1000)
+                jazz_mission = coordinator.execute(
+                    Mission(
+                        name="Jazz browser root-cause investigation",
+                        assigned_to="Jazz",
+                        target=observation.target,
+                        result={"http_observation": observation.to_dict()},
                     )
                 )
-                browser, assessment = jazz.investigate(observation.target, observation)
+                browser = BrowserObservation.from_dict(jazz_mission.result["browser_observation"])
+                assessment = RootCauseAssessment.from_dict(jazz_mission.result["root_cause_assessment"])
                 return observation.id, {
                     "summary": assessment.summary,
                     "status": assessment.status,
