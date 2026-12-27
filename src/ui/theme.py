@@ -29,6 +29,7 @@ class Theme:
     JAZZ = Fore.CYAN
     WHEELJACK = Fore.BLUE
     PERCEPTOR = Fore.MAGENTA
+    PROWL = Fore.LIGHTMAGENTA_EX
 
     # --------------------------------------------------
     # Status
