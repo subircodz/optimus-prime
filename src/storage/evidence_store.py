@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 from src.models.observation import Observation
@@ -73,7 +74,7 @@ class EvidenceStore:
                     observation.target,
                     observation.check_type,
                     observation.outcome,
-                    observation.observed_at.astimezone().isoformat(),
+                    observation.observed_at.astimezone(timezone.utc).isoformat(),
                     observation.duration_ms,
                     observation.status_code,
                     observation.final_url,
@@ -131,9 +132,7 @@ class EvidenceStore:
             target=row["target"],
             check_type=row["check_type"],
             outcome=row["outcome"],
-            observed_at=__import__("datetime").datetime.fromisoformat(
-                row["observed_at"]
-            ),
+            observed_at=datetime.fromisoformat(row["observed_at"]),
             duration_ms=row["duration_ms"],
             status_code=row["status_code"],
             final_url=row["final_url"],
