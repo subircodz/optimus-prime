@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import sqlite3
 
 import pytest
 
@@ -97,5 +98,5 @@ def test_evidence_store_rejects_orphan_diagnostic():
     diagnostic = make_diagnostic("missing-observation")
 
     with EvidenceStore(":memory:") as store:
-        with pytest.raises(Exception):
+        with pytest.raises(sqlite3.IntegrityError):
             store.save_diagnostic(diagnostic)
