@@ -1,331 +1,211 @@
 # Architecture
 
 > **Current Version:** v0.1.0
-> **Status:** Planning Phase
+> **Status:** Foundation and architecture/prototype stage
 
----
+## Purpose
 
-# Purpose
+This document defines the system boundaries and intended evolution of Optimus Prime. It is an architectural direction, not a claim that every component already exists.
 
-This document describes the high-level architecture of Optimus Prime.
+Optimus Prime is a website monitoring and operational intelligence platform. Its core responsibility is to collect reliable observations about configured websites and help operators investigate related failures without confusing correlation with causation.
 
-Rather than documenting implementation details, this document explains how the software is organized, why architectural decisions were made, and how the system is expected to evolve over time.
+## Architectural principles
 
-The architecture described here represents the current design vision and will continue evolving as the project matures.
+- Single responsibility, high cohesion, and loose coupling.
+- Deterministic monitoring and analysis at the core.
+- Explicit data contracts between components.
+- Evidence separated from interpretation.
+- Composition over unnecessary inheritance.
+- Testability and safe defaults by design.
+- AI is optional and must not be a source of fabricated monitoring facts.
 
----
-
-# System Vision
-
-Optimus Prime is designed as a modular website monitoring and automation platform.
-
-The primary goal is to build a maintainable system where individual components can evolve independently without affecting the rest of the application.
-
-Instead of developing a single large script, the software is divided into independent modules with clearly defined responsibilities.
-
----
-
-# Architectural Principles
-
-The architecture follows several fundamental principles.
-
-* Single Responsibility Principle
-* Separation of Concerns
-* Loose Coupling
-* High Cohesion
-* Composition over Inheritance
-* Configuration over Hardcoding
-* Explicit over Implicit
-* Testability by Design
-* Extensibility by Default
-
-These principles guide every architectural decision throughout the project's lifecycle.
-
----
-
-# High-Level Architecture
+## High-level architecture
 
 ```text
-                         User
-                           │
-                           ▼
-               ┌─────────────────────┐
-               │   CLI / Dashboard   │
-               └─────────────────────┘
-                           │
-                           ▼
-               ┌─────────────────────┐
-               │ Application Layer   │
-               └─────────────────────┘
-                           │
-         ┌─────────────────┼─────────────────┐
-         ▼                 ▼                 ▼
- Website Engine     Browser Engine    Report Engine
-         │                 │                 │
-         ▼                 ▼                 ▼
-   Network Layer     Playwright Layer   Report Builder
-         │
-         ▼
- Configuration • Logging • Storage
+                         Operator
+                            |
+               CLI / Dashboard / REST API
+                            |
+                    Application Layer
+                            |
+          +-----------------+------------------+
+          |                 |                  |
+          v                 v                  v
+    Monitoring Engine  Browser Engine     Report Engine
+          |                 |                  ^
+          v                 v                  |
+     HTTP Adapter      Browser Adapter          |
+          |                 |                  |
+          +-------- Normalized Observations ---+
+                            |
+                            v
+                 Incident Intelligence
+                 - event correlation
+                 - incident lifecycle
+                 - evidence timeline
+                 - investigation hypotheses
+                            |
+                            v
+                      Evidence Store
+                            |
+                            v
+                 Reports / Notifications
 ```
 
-This architecture is intentionally layered to isolate responsibilities and simplify future expansion.
+## Layer responsibilities
 
----
+### User interfaces
 
-# Layer Responsibilities
+CLI, dashboard, REST API, and scheduled execution are entry points. They validate user input and pass application requests to the application layer. They do not contain monitoring or incident-analysis logic.
 
-## User Layer
+### Application layer
 
-Responsible for user interaction.
+Coordinates workflows, selects configured checks, invokes engines, persists results, and handles error propagation. It should orchestrate components rather than reimplement their business rules.
 
-Possible interfaces include:
+### Monitoring engine
 
-* Command Line Interface (CLI)
-* Web Dashboard
-* REST API
-* Scheduled Execution
+Collects website-level observations such as:
 
-Only one interface should communicate directly with the application layer.
+- Reachability and HTTP status.
+- Request duration and timeout outcomes.
+- Redirect chain and final URL.
+- Selected response metadata.
+- Later: TLS certificate and domain observations.
 
----
+The engine produces normalized observations. It does not decide why a failure occurred.
 
-## Application Layer
+### Browser engine
 
-Coordinates the overall workflow.
+Performs checks that require browser behavior, including JavaScript-rendered content, screenshots, and user-visible page checks. Browser observations use the same normalized event contract where practical.
 
-Responsibilities include:
+### Incident intelligence
 
-* Request routing
-* Workflow orchestration
-* Error propagation
-* Task coordination
-* Feature integration
+Consumes stored observations and applies deterministic, explainable rules to:
 
-This layer should not contain monitoring logic itself.
+1. Group related failures into candidate incidents.
+2. Track incident state and affected targets/checks.
+3. Construct a timestamped evidence timeline.
+4. Identify patterns such as repeated timeouts or simultaneous failures across configured targets.
+5. Generate investigation hypotheses with explicit supporting and contradicting evidence.
 
----
+This component must distinguish three concepts:
 
-## Website Engine
+- **Observation:** a directly recorded measurement or event.
+- **Correlation:** a detected relationship between observations.
+- **Hypothesis:** a possible explanation that remains unconfirmed.
 
-Responsible for website analysis.
+A shared timestamp or simultaneous outage is not, by itself, proof of a common root cause. If the collected data is insufficient, the result must say that the cause is unknown.
 
-Planned responsibilities include:
+Incident intelligence must not make network requests, modify monitored systems, or execute remediation. Those responsibilities, if ever introduced, require separate permissions, audit trails, and explicit operator approval.
 
-* Website availability
-* Response time measurement
-* Redirect handling
-* HTTP status validation
-* Metadata collection
-* Header inspection
+### Report engine
 
----
+Formats observations and incident records for console, JSON, CSV, HTML, and later other export formats. Reports must preserve timestamps, source observations, and uncertainty labels.
 
-## Browser Engine
+### Infrastructure
 
-Responsible for browser automation.
+Provides configuration, logging, persistence, clock/time handling, and notification adapters. Sensitive headers, tokens, cookies, and response bodies must be redacted or excluded by default.
 
-Planned responsibilities include:
+## Core data contracts
 
-* Playwright automation
-* JavaScript rendering
-* Screenshot capture
-* Broken element detection
-* Browser-based validation
+The first implementation should establish stable, serializable models.
 
-This layer will be introduced after the monitoring engine reaches maturity.
+### Observation
 
----
+An observation should include:
 
-## Report Engine
+- Unique identifier.
+- Target identifier and check type.
+- UTC timestamp.
+- Outcome/status.
+- Measured duration when available.
+- HTTP status and final URL when applicable.
+- Structured error category when a check fails.
+- Source/check metadata needed to interpret the result.
 
-Responsible for presenting results.
+Store only the minimum response data required for monitoring. Do not persist secrets or full response bodies by default.
 
-Possible outputs include:
+### Incident
 
-* Console reports
-* HTML reports
-* CSV reports
-* Excel reports
-* PDF reports
-* JSON exports
+An incident should include:
 
-The monitoring engine should never know how reports are generated.
+- Unique identifier.
+- Lifecycle state (for example: open, ongoing, resolved).
+- First-seen and last-seen timestamps.
+- Affected targets/checks.
+- Linked observation identifiers.
+- A concise summary derived from evidence.
 
----
+### Hypothesis
 
-## Infrastructure Layer
+A hypothesis should include:
 
-Provides services used by the entire application.
+- A plain-language possible explanation.
+- Supporting observation identifiers.
+- Contradicting observation identifiers, if any.
+- Confidence label or score with documented meaning.
+- Explicit status such as unverified.
 
-Examples include:
+A hypothesis is not a root-cause declaration. Only independent, sufficiently strong evidence can justify stronger language.
 
-* Configuration management
-* Logging
-* File management
-* Database access
-* Notification services
-* Utility functions
-
-Infrastructure components should remain reusable across multiple modules.
-
----
-
-# Planned Directory Structure
+## Data flow
 
 ```text
-src/
-│
-├── application/
-├── monitoring/
-├── browser/
-├── reporting/
-├── configuration/
-├── infrastructure/
-├── notifications/
-├── storage/
-├── utilities/
-└── main.py
+Configured Check
+      |
+      v
+Monitoring / Browser Engine
+      |
+      v
+Normalized Observation
+      |
+      v
+Validation and Persistence
+      |
+      +---------------------> Observation Report
+      |
+      v
+Incident Correlation
+      |
+      v
+Incident + Timeline + Hypotheses
+      |
+      v
+Investigation Report
 ```
 
-Each package should have a clearly defined responsibility.
+## Network safety
 
-Cross-package dependencies should remain minimal.
+Any feature that fetches a user-supplied URL must account for SSRF. Before production or multi-user exposure:
 
----
+- Allow only supported schemes, normally HTTP and HTTPS.
+- Reject loopback, private, link-local, multicast, and otherwise reserved IP ranges.
+- Resolve and validate DNS results before connecting.
+- Revalidate every redirect destination.
+- Defend against DNS rebinding and address changes between validation and connection.
+- Apply connection/read timeouts, response-size limits, and redirect limits.
+- Avoid forwarding credentials across origins.
+- Never expose arbitrary internal network access through the monitoring interface.
 
-# Data Flow
+The current prototype is not a hardened public monitoring service.
 
-A simplified execution flow is shown below.
+## HTTP client strategy
 
-```text
-User Request
-      │
-      ▼
-CLI / Dashboard
-      │
-      ▼
-Application Layer
-      │
-      ▼
-Monitoring Engine
-      │
-      ▼
-Collected Results
-      │
-      ▼
-Validation
-      │
-      ▼
-Report Generation
-      │
-      ▼
-Storage
-      │
-      ▼
-User Output
-```
+The repository currently contains an initial synchronous adapter based on `requests`. The application and monitoring layers should depend on a small transport interface rather than on the library directly. The adapter can then be migrated to HTTPX after its sync/async behavior, lifecycle, timeout model, and tests are understood. Do not introduce async complexity before there is a concrete concurrency requirement.
 
-As additional features are introduced, this flow will expand while maintaining a clear separation between layers.
+## Testing strategy
 
----
+- Unit-test data models and deterministic correlation rules.
+- Use controlled fixtures for timeout, HTTP error, redirect, and recovery sequences.
+- Test incident opening, continued activity, resolution, and duplicate suppression.
+- Verify that hypotheses cite their evidence and never become confirmed root causes automatically.
+- Test URL validation and redirect safety.
+- Keep network-dependent tests separate from deterministic unit tests.
 
-# Configuration Strategy
+## Current implementation boundary
 
-Application behavior should be configurable without modifying source code.
+The repository currently has a command-center prototype, a simulated monitor command, a basic `requests` HTTP adapter, and foundational mission abstractions. The full monitoring pipeline, persistent observation store, browser engine, incident intelligence, and production reporting are not yet implemented.
 
-Examples include:
+## Guiding principle
 
-* Monitoring intervals
-* Request timeout
-* Retry count
-* Output directory
-* Logging level
-* Notification providers
-
-Configuration files should become the primary source of runtime settings.
-
----
-
-# Logging Strategy
-
-Logging is considered a first-class component.
-
-Every major operation should generate meaningful logs that assist with:
-
-* Monitoring
-* Debugging
-* Performance analysis
-* Failure investigation
-
-Logs should provide sufficient information without exposing sensitive data.
-
----
-
-# Error Handling Strategy
-
-Errors should be handled as close to their origin as possible.
-
-The application should:
-
-* Detect failures early
-* Provide meaningful error messages
-* Avoid unexpected crashes
-* Continue operating when safe to do so
-
-Unhandled exceptions should be considered defects.
-
----
-
-# Testing Strategy
-
-Testing is integrated into the architecture rather than added later.
-
-The long-term objective includes:
-
-* Unit Tests
-* Integration Tests
-* End-to-End Tests
-* Regression Tests
-
-Every module should be independently testable.
-
----
-
-# Scalability
-
-The architecture should support future growth without requiring major redesign.
-
-Future extensions may include:
-
-* Parallel monitoring
-* Asynchronous execution
-* Plugin architecture
-* Distributed monitoring
-* Multiple notification providers
-* Authentication
-* Web dashboard
-* REST API
-* Cloud deployment
-
-The architecture should accommodate these additions through extension rather than extensive modification.
-
----
-
-# Architecture Evolution
-
-This document will evolve throughout the project's lifecycle.
-
-Major architectural changes should always be reflected here before implementation begins.
-
-The architecture is expected to mature alongside the software.
-
----
-
-# Guiding Principle
-
-A successful architecture is not measured by its complexity.
-
-It is measured by how easily future engineers can understand, maintain, test, and extend the system.
-
-Every architectural decision should reduce future complexity rather than introduce it.
+Optimus Prime should make operational conditions easier to understand, not make unsupported claims sound authoritative. A trustworthy unknown is better than a confident guess.
