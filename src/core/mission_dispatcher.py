@@ -33,16 +33,17 @@ class MissionDispatcher:
     def dispatch(self, command: str) -> bool:
         """Execute a command and return whether the command center continues."""
 
-        command = command.strip().lower()
+        command = command.strip()
         if not command:
             return True
 
-        parts = command.split()
-        handler = self._missions.get(parts[0])
+        parts = command.split(maxsplit=1)
+        handler = self._missions.get(parts[0].casefold())
         if handler is None:
             print()
             print("Unknown command. Type 'help' to view available commands.")
             print()
             return True
 
-        return handler(parts[1:])
+        arguments = parts[1].split() if len(parts) == 2 else []
+        return handler(arguments)
