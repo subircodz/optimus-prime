@@ -2,7 +2,7 @@ import socket
 
 import pytest
 
-from src.shared.target_validation import validate_target
+from src.shared.target_validation import sanitize_url, validate_target
 
 
 def test_rejects_unsupported_scheme():
@@ -49,3 +49,10 @@ def test_accepts_hostname_resolving_to_public_address(monkeypatch):
     )
 
     validate_target("https://example.com")
+
+
+def test_sanitize_url_redacts_query_values_and_credentials():
+    value = sanitize_url("https://alice:secret@example.com/check?token=secret&mode=full#frag")
+
+    assert value == "https://example.com/check?token=%5BREDACTED%5D&mode=%5BREDACTED%5D"
+    assert "secret" not in value
