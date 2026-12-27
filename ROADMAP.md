@@ -36,6 +36,7 @@
 - [x] SQLite evidence store for immutable monitoring observations.
 - [x] Timestamped observation history and CLI `history` command.
 - [x] Stable observation identifiers and parameterized history queries.
+- [x] Persist Ratchet diagnoses with foreign-key links to source observations.
 - [ ] Exportable JSON reports.
 - [ ] Retention and redaction policies.
 
