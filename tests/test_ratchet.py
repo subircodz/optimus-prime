@@ -88,3 +88,8 @@ def test_ratchet_execute_returns_diagnostic_linked_to_observation():
 
     assert result.status == "Completed"
     assert result.result["diagnostic"]["observation_id"] == observation.id
+
+def test_ratchet_does_not_misclassify_http_304_as_redirect():
+    diagnostic = Ratchet().diagnose(make_observation(status_code=304))
+
+    assert diagnostic.category == "http_healthy"
