@@ -11,7 +11,10 @@ from src.storage import EvidenceStore
 def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
     targets_file = tmp_path / "targets.txt"
     targets_file.write_text(
-        "https://Example.com\nhttps://example.com/\nhttps://other.example\n",
+        "https://Example.com\nhttps://example.com/\n"
+        + "".join(
+            f"https://site-{index}.example\n" for index in range(999)
+        ),
         encoding="utf-8",
     )
     monkeypatch.setenv("OPTIMUS_DATA_DIR", str(tmp_path / "optimus-data"))
@@ -85,7 +88,7 @@ def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
 
     args = [str(targets_file), "--workers", "2"]
     assert monitor_batch.execute(args) is True
-    assert len(calls) == 2
+    assert len(calls) == 1000
 
     # The same logical input gets the same default batch ID and is not rechecked.
     assert monitor_batch.execute(args) is True
@@ -94,5 +97,5 @@ def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
     with EvidenceStore(tmp_path / "optimus-data" / "evidence.sqlite3") as store:
         observations = store.list_observations(limit=10)
 
-    assert len(observations) == 2
+    assert len(observations) == 1000
     assert all(item.idempotency_key for item in observations)
