@@ -141,7 +141,7 @@ Jazz records browser navigation status, failed requests, response codes, console
 
 Jazz does not claim to know an internal backend cause from a browser symptom alone. For example, an API returning HTTP 503 identifies a failing dependency. Server logs, traces, or database telemetry are needed to determine why that API failed.
 
-A JSON copy of each single-target Jazz investigation is saved under `reports/`.
+A JSON copy of each single-target Jazz investigation is saved under `reports/`. Batch RCA summaries are included in the Excel report. Detailed sanitized browser observations and assessments are also saved to `reports/jazz-batch-<batch-id>.json`, and the workbook links to that evidence file.
 
 ## Retry policy
 
