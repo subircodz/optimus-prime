@@ -149,13 +149,13 @@ Bumblebee's `monitor.py` now contains the first working specialist implementatio
 1. [x] Stabilize the initial mission model and specialist registry.
 2. [x] Implement Optimus Prime's first mission coordinator.
 3. [x] Implement Bumblebee's first real HTTP check and normalized observation.
-3. Implement the Evidence Store and Report Engine.
-4. Implement Jazz's browser checks using a separate browser adapter.
-5. Implement Ratchet's deterministic diagnostic classification.
+4. [x] Implement the SQLite Evidence Store and history command.
+5. [x] Implement Ratchet's deterministic HTTP diagnostic classification.
 6. [x] Implement Prowl's initial deterministic candidate grouping and timelines.
-7. Implement Ironhide's security checks before exposing arbitrary target monitoring.
-8. Add Wheeljack's integration workflow when a concrete adapter/integration requires it.
-9. Keep Optimus focused on orchestration and consolidated reporting throughout.
+7. Implement Jazz's browser checks using a separate browser adapter.
+8. Implement Ironhide's security checks before exposing arbitrary target monitoring.
+9. Add Wheeljack's integration workflow when a concrete adapter/integration requires it.
+
 
 ## Rules for adding another Transformer
 
