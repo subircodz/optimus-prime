@@ -1,5 +1,6 @@
 """Jazz browser adapter using Playwright with per-request target checks."""
 
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
@@ -25,13 +26,19 @@ def _error_category(message: str) -> str:
 class PlaywrightBrowserAdapter:
     """Collect browser evidence without storing page bodies or console text."""
 
-    def __init__(self, timeout_ms: int = 15000, settle_ms: int = 1000) -> None:
+    def __init__(
+        self,
+        timeout_ms: int = 15000,
+        settle_ms: int = 1000,
+        target_validator: Callable[[str], None] = validate_target,
+    ) -> None:
         if timeout_ms < 1000:
             raise ValueError("timeout_ms must be at least 1000")
         if settle_ms < 0 or settle_ms > 5000:
             raise ValueError("settle_ms must be between 0 and 5000")
         self.timeout_ms = timeout_ms
         self.settle_ms = settle_ms
+        self._target_validator = target_validator
 
     def inspect(self, target: str) -> BrowserObservation:
         """Visit one approved target and collect sanitized network and JS evidence."""
@@ -46,7 +53,7 @@ class PlaywrightBrowserAdapter:
                 "'python -m playwright install chromium'."
             ) from exc
 
-        validate_target(target)
+        self._target_validator(target)
         observed_at = datetime.now(timezone.utc)
         failures: dict[tuple[str, str, int | None, str | None], BrowserRequestFailure] = {}
         console_categories: set[str] = set()
@@ -83,7 +90,7 @@ class PlaywrightBrowserAdapter:
                         route.abort("blockedbyclient")
                         return
                     try:
-                        validate_target(request_url)
+                        self._target_validator(request_url)
                     except ValueError:
                         route.abort("blockedbyclient")
                         safe_url = sanitize_url(request_url)
