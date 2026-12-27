@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from src.models.diagnostic import Diagnostic
 from src.models.observation import Observation
 from src.storage.evidence_store import EvidenceStore
 
@@ -14,6 +15,16 @@ def make_observation(target="https://example.com", second=0):
         observed_at=datetime(2026, 1, 1, 0, 0, second, tzinfo=timezone.utc),
         duration_ms=10.0 + second,
         status_code=200,
+    )
+
+
+def make_diagnostic(observation_id):
+    return Diagnostic(
+        observation_id=observation_id,
+        rule_id="HTTP-HEALTHY-001",
+        category="http_healthy",
+        severity="info",
+        summary="The HTTP check completed without a recorded failure.",
     )
 
 
@@ -69,3 +80,22 @@ def test_evidence_store_uses_parameterized_target_filter():
             target="https://example.com' OR 1=1 --"
         ) == [observation]
         assert store.list_observations(target="https://example.com") == []
+
+
+def test_evidence_store_persists_diagnostics_with_observation_link():
+    observation = make_observation()
+    diagnostic = make_diagnostic(observation.id)
+
+    with EvidenceStore(":memory:") as store:
+        store.save_observation(observation)
+        assert store.save_diagnostic(diagnostic) is True
+        assert store.save_diagnostic(diagnostic) is False
+        assert store.list_diagnostics(observation.id) == [diagnostic]
+
+
+def test_evidence_store_rejects_orphan_diagnostic():
+    diagnostic = make_diagnostic("missing-observation")
+
+    with EvidenceStore(":memory:") as store:
+        with pytest.raises(Exception):
+            store.save_diagnostic(diagnostic)
