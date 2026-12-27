@@ -138,19 +138,40 @@ def test_evidence_store_enforces_idempotency_key_uniqueness():
 
 def test_evidence_store_claims_check_only_once_and_completes_it():
     with EvidenceStore(":memory:") as store:
-        assert store.claim_check("claim-1") is True
-        assert store.claim_check("claim-1") is False
+        assert store.claim_check("claim-1", "owner-1") is True
+        assert store.claim_check("claim-1", "owner-2") is False
 
         observation = make_observation()
         store.save_observation(observation)
-        store.complete_check("claim-1", observation.id)
+        store.complete_check("claim-1", "owner-1", observation.id)
 
-        assert store.claim_check("claim-1") is False
+        assert store.claim_check("claim-1", "owner-3") is False
         assert store.get_observation(observation.id) == observation
 
 
 def test_evidence_store_releases_unfinished_claim():
     with EvidenceStore(":memory:") as store:
-        assert store.claim_check("claim-2") is True
-        store.release_check("claim-2")
-        assert store.claim_check("claim-2") is True
+        assert store.claim_check("claim-2", "owner-1") is True
+        store.release_check("claim-2", "owner-1")
+        assert store.claim_check("claim-2", "owner-2") is True
+
+
+def test_stale_claim_owner_cannot_release_a_reclaimed_check():
+    with EvidenceStore(":memory:") as store:
+        assert store.claim_check("claim-3", "old-owner", lease_seconds=1) is True
+        expired = "2000-01-01T00:00:00+00:00"
+        with store._connection:
+            store._connection.execute(
+                "UPDATE check_claims SET lease_until = ? WHERE idempotency_key = ?",
+                (expired, "claim-3"),
+            )
+
+        assert store.claim_check("claim-3", "new-owner") is True
+        store.release_check("claim-3", "old-owner")
+        assert store.claim_check("claim-3", "third-owner") is False
+
+        observation = make_observation()
+        store.save_observation(observation)
+        with pytest.raises(RuntimeError, match="ownership was lost"):
+            store.complete_check("claim-3", "old-owner", observation.id)
+        store.complete_check("claim-3", "new-owner", observation.id)
