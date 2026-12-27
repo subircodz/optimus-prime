@@ -52,3 +52,6 @@ python_files = ["test_*.py"]
 [tool.ruff]
 line-length = 88
 target-version = "py311"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
