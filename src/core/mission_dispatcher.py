@@ -2,84 +2,47 @@
 Optimus Prime
 Mission Dispatcher
 
-Responsible for routing Commander instructions
-to the correct mission.
-
+Routes Commander instructions to the appropriate command handler.
 The dispatcher never performs business logic.
-Its responsibility is only to decide where
-the mission should go.
 """
 
 from src.commands.clear import execute as clear
 from src.commands.exit import execute as exit_program
 from src.commands.help import execute as help_command
+from src.commands.history import execute as history
+from src.commands.monitor import execute as monitor
 from src.commands.status import execute as status
 from src.commands.version import execute as version
-from src.commands.monitor import execute as monitor
 
 
 class MissionDispatcher:
-    """
-    Routes user commands to the appropriate mission.
-    """
+    """Route user commands to their command handlers."""
 
-    def __init__(self):
-
+    def __init__(self) -> None:
         self._missions = {
-
             "help": help_command,
-
             "version": version,
-
             "status": status,
-
             "clear": clear,
-
             "exit": exit_program,
-
             "quit": exit_program,
-
             "monitor": monitor,
+            "history": history,
         }
 
     def dispatch(self, command: str) -> bool:
-        """
-        Execute a mission.
-
-        Returns
-        -------
-        bool
-
-        True
-            Continue running.
-
-        False
-            Shut down Command Center.
-        """
+        """Execute a command and return whether the command center continues."""
 
         command = command.strip().lower()
-
         if not command:
             return True
 
         parts = command.split()
-
-        mission = parts[0]
-
-        arguments = parts[1:]
-
-        handler = self._missions.get(mission)
-
+        handler = self._missions.get(parts[0])
         if handler is None:
-
             print()
-
-            print(
-                "Unknown command. Type 'help' to view available commands."
-            )
-
+            print("Unknown command. Type 'help' to view available commands.")
             print()
-
             return True
 
-        return handler(arguments)
+        return handler(parts[1:])
