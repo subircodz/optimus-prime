@@ -10,6 +10,8 @@
 - Initial target validation for HTTP(S), credentials, localhost, private/reserved IPs, and DNS results.
 - Unit tests for observation serialization, monitoring outcomes, and target validation.
 - Pytest and Ruff development dependencies.
+- Colorama runtime dependency for the command-center interface.
+- Local SQLite evidence persistence and a CLI history command.
 
 ### Changed
 - Replaced simulated monitor output with an actual bounded HTTP request.
