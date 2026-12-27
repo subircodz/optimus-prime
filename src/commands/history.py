@@ -19,6 +19,10 @@ def execute(arguments: list[str]) -> bool:
                 target=target,
                 limit=20,
             )
+            diagnostic_map = {
+                observation.id: evidence_store.list_diagnostics(observation.id)
+                for observation in observations
+            }
     except (sqlite3.Error, OSError):
         speaker.optimus("I couldn't access the local evidence database.")
         return True
@@ -29,6 +33,7 @@ def execute(arguments: list[str]) -> bool:
 
     mission_report("Recent Monitoring History")
     for observation in observations:
+        diagnostics = diagnostic_map.get(observation.id, [])
         report({
             "Observation ID": observation.id,
             "Observed At": observation.observed_at.isoformat(),
@@ -45,6 +50,9 @@ def execute(arguments: list[str]) -> bool:
                 else "Not measured"
             ),
             "Error": observation.error_kind or "None",
+            "Ratchet Diagnosis": (
+                diagnostics[0].summary if diagnostics else "No diagnosis saved"
+            ),
         })
         print()
 
