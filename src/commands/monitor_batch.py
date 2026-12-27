@@ -238,7 +238,13 @@ def execute(arguments: list[str]) -> bool:
                                 check_type="http",
                                 outcome="failure",
                                 observed_at=assessment.checked_at,
-                                error_kind="invalid_target",
+                                error_kind=(
+                                    "dns_error"
+                                    if assessment.rule_id == "TARGET-DNS-001"
+                                    else "invalid_target"
+                                ),
+                                attempts=assessment.attempts,
+                                retry_errors=assessment.retry_errors,
                                 idempotency_key=key,
                             )
 
