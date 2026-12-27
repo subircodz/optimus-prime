@@ -37,6 +37,7 @@
 - [x] Timestamped observation history and CLI `history` command.
 - [x] Stable observation identifiers and parameterized history queries.
 - [x] Persist Ratchet diagnoses with foreign-key links to source observations.
+- [x] Add Prowl's first time-window candidate correlation and `incidents` command.
 - [ ] Exportable JSON reports.
 - [ ] Retention and redaction policies.
 
