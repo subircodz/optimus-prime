@@ -11,18 +11,28 @@ class FakeResponse:
     url = "https://example.com/"
     headers = {}
 
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
 
 class FakeClient:
     def __init__(self, response=None, error=None):
         self.response = response or FakeResponse()
         self.error = error
         self.calls = []
+        self.closed = False
 
     def get(self, url, **kwargs):
         self.calls.append((url, kwargs))
         if self.error:
             raise self.error
         return self.response
+
+    def close(self):
+        self.closed = True
 
 
 def test_bumblebee_records_success_and_does_not_follow_redirects():
@@ -35,6 +45,8 @@ def test_bumblebee_records_success_and_does_not_follow_redirects():
     assert result.status_code == 200
     assert result.duration_ms is not None
     assert client.calls[0][1]["allow_redirects"] is False
+    assert client.calls[0][1]["stream"] is True
+    assert client.response.closed is True
 
 
 def test_bumblebee_records_http_error():
@@ -82,10 +94,22 @@ def test_execute_updates_mission_with_structured_result():
         client=FakeClient(),
         target_validator=lambda _: None,
     )
-    mission = Mission(name="HTTP check", assigned_to="Bumblebee", target="https://example.com")
+    mission = Mission(
+        name="HTTP check",
+        assigned_to="Bumblebee",
+        target="https://example.com",
+    )
 
     result = bee.execute(mission)
 
     assert result.status == "Completed"
     assert result.result["status_code"] == 200
     assert result.completed_at.tzinfo == timezone.utc
+
+
+def test_context_manager_closes_http_client():
+    client = FakeClient()
+    with Bumblebee(client=client, target_validator=lambda _: None):
+        pass
+
+    assert client.closed is True
