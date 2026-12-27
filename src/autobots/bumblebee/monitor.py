@@ -24,6 +24,7 @@ class Bumblebee(Autobot):
         target_validator: Callable[[str], None] | None = None,
     ) -> None:
         self._client = client or HttpClient()
+        self._target_validator = target_validator
 
     def __enter__(self) -> "Bumblebee":
         return self
