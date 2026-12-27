@@ -1,6 +1,6 @@
 # Roadmap
 
-> Current version: v0.1.0
+> Current version: v1.300
 > Development status: active foundation development
 
 ## v0.1.0 — Repository foundation
@@ -41,8 +41,8 @@
 - [x] Stable observation identifiers and parameterized history queries.
 - [x] Persist Ratchet diagnoses with foreign-key links to source observations.
 - [x] Add Prowl's first time-window candidate correlation and `incidents` command.
-- [x] Exportable CSV batch reports.
-- [ ] Exportable JSON reports.
+- [x] Exportable styled Excel batch reports with failure reasons and retry evidence.
+- [x] JSON evidence export for single-target Jazz investigations.
 - [x] Persist retry attempt history and per-target batch idempotency keys.
 - [ ] Retention and redaction policies.
 
@@ -52,12 +52,12 @@
 
 - [x] Typed browser observation and root-cause assessment contracts.
 - [x] Jazz's first deterministic evidence-based RCA rules and tests.
-- [ ] Jazz browser adapter using Playwright.
-- JavaScript-rendered page checks, navigation and interaction checks.
-- Capture console errors, uncaught page exceptions, failed network requests, request/response metadata and navigation timing.
+- [x] Jazz browser adapter using Playwright with request destination policy checks.
+- [x] JavaScript-rendered page navigation checks.
+- [x] Capture console error categories, uncaught page exception types, failed network requests, and response status metadata.
 - Evidence-linked screenshots and browser traces with sensitive-data redaction.
 - Jazz root-cause assessments with supporting/contradicting evidence and explicit confidence/unknown states.
-- Browser observations normalized to the shared contract.
+- [x] Browser observations normalized to the shared contract.
 
 ## v0.5.0 — Website analysis
 
