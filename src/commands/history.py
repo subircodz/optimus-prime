@@ -50,6 +50,10 @@ def execute(arguments: list[str]) -> bool:
                 else "Not measured"
             ),
             "Error": observation.error_kind or "None",
+            "Attempts": str(observation.attempts),
+            "Earlier Failures": (
+                ", ".join(observation.retry_errors) or "None"
+            ),
             "Ratchet Diagnosis": (
                 diagnostics[0].summary if diagnostics else "No diagnosis saved"
             ),
