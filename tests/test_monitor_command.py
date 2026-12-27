@@ -42,6 +42,9 @@ def test_monitor_command_routes_through_optimus_and_saves_evidence(monkeypatch):
             saved.append(observation)
             return True
 
+        def save_diagnostic(self, diagnostic):
+            return True
+
         def list_observations(self, target, limit):
             return [observed]
 
