@@ -6,7 +6,7 @@
 - Normalized immutable HTTP observation model with unique IDs and UTC timestamps.
 - Optimus Prime mission coordinator and case-insensitive specialist registry.
 - Bumblebee's HTTPX transport, pooled connections, bounded concurrent mission execution, and transient retry policy.
-- Resumable `monitor-batch` command with bounded workers, atomic SQLite claims, deterministic batch IDs, and idempotent persistence.
+- Resumable `monitor-batch` command with bounded workers, atomic owner-token SQLite claims, deterministic batch IDs, idempotent persistence, and full CSV export.
 - Observation retry history and structured HTTPX error categories.
 - Ratchet's deterministic HTTP diagnostic rules and evidence-linked diagnostic model.
 - Prowl's first time-window incident correlation engine and CLI command.
