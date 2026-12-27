@@ -30,7 +30,9 @@ The first working mission path is implemented: Optimus Prime routes a mission th
 - Streams responses without downloading/storing response bodies.
 - Ignores ambient HTTP proxy environment variables.
 - Does not store exception text.
-- Includes unit tests for the observation model, Bumblebee outcomes, and target validation.
+- Saves observations in a local SQLite evidence database.
+- Provides `history [url]` to inspect recent saved checks.
+- Includes unit tests for missions, specialist delegation, observations, HTTP transport, storage, and target validation.
 
 Run a check from the command center:
 
@@ -41,8 +43,12 @@ python main.py
 Then enter:
 
 ```text
-monitor https://example.com
+monitor https://Example.com/Status
+history
+history https://Example.com/Status
 ```
+
+Observations are stored in `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to use another data directory.
 
 Install dependencies:
 
@@ -58,7 +64,7 @@ python -m pytest
 
 ## Important security limitation
 
-The current target validation is defence in depth for a local CLI prototype, **not a complete SSRF boundary**. DNS is checked before the request, but the HTTP client resolves the hostname again when connecting. DNS rebinding and proxy/environment behavior are not fully controlled. Redirects are disabled to avoid silently following a redirect to an unvalidated destination.
+The current target validation is defence in depth for a local CLI prototype, **not a complete SSRF boundary**. DNS is checked before the request, but the HTTP client resolves the hostname again when connecting, so DNS rebinding is not fully prevented. The transport ignores ambient proxy environment variables. Redirects are disabled to avoid silently following a redirect to an unvalidated destination.
 
 Do not expose this prototype as a public, multi-user URL-fetching service. A production service needs connection-time IP pinning or an equivalent hardened transport, redirect-by-redirect validation, egress controls, authentication, rate limits, and audit logging.
 
@@ -77,7 +83,7 @@ Incident intelligence will only be implemented after reliable observations can b
 
 ## Project status
 
-The project is in active foundation development. The command center and Bumblebee's first real HTTP check are implemented. Browser automation, persistent storage, incident analysis, production-grade SSRF protection, and notifications are still planned.
+The project is in active foundation development. Optimus Prime now delegates a real HTTP monitoring mission to Bumblebee, and observations are stored locally with a history command. Browser automation, Ratchet diagnostics, Prowl incident analysis, production-grade SSRF protection, and notifications are still planned.
 
 ## Documentation
 
