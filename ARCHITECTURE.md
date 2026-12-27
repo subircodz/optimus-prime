@@ -1,7 +1,7 @@
 # Architecture
 
 > **Current Version:** v0.1.0
-> **Status:** Foundation and architecture/prototype stage
+> **Status:** Active foundation development
 
 ## Purpose
 
@@ -256,7 +256,7 @@ The repository currently contains an initial synchronous adapter based on `reque
 
 ## Current implementation boundary
 
-The repository currently has a command-center prototype, a simulated monitor command, a basic `requests` HTTP adapter, and foundational mission abstractions. The current Bumblebee monitor/report/validator modules and intelligence modules are empty placeholders. The specialist roster above is a design proposal, not implemented functionality. The full monitoring pipeline, persistent observation store, browser engine, incident intelligence, and production reporting are not yet implemented.
+The repository currently has a command-center prototype, foundational mission abstractions, and Bumblebee's first real HTTP availability check. The monitor command now performs a bounded request and reports the measured status and duration instead of displaying simulated values. Normalized observations are immutable and timestamped; tests cover the model, monitoring outcomes, and basic target validation. The current URL validation is not a complete SSRF boundary because DNS is resolved again by the HTTP client at connection time. Persistent storage, Jazz browser checks, Ratchet diagnostics, Prowl incident analysis, production-grade egress enforcement, and a full report pipeline remain unimplemented. The specialist roster is a responsibility model; only Bumblebee has a working specialist implementation so far.
 
 ## Guiding principle
 
