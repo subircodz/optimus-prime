@@ -94,7 +94,9 @@ class PlaywrightBrowserAdapter:
                         return
                     route.continue_()
 
-                page.route("**/*", guard_request)
+                context.route("**/*", guard_request)
+                if hasattr(context, "route_web_socket"):
+                    context.route_web_socket("**/*", lambda socket_route: socket_route.close())
 
                 def on_console(message: Any) -> None:
                     if message.type == "error":
