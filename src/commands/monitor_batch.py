@@ -119,9 +119,27 @@ def execute(arguments: list[str]) -> bool:
         return True
 
     canonical_targets = [canonical_target(target) for target in targets]
+    batch_fingerprint = (
+        "\n".join(sorted(canonical_targets))
+        + f"|retries={options.retries}|timeout={options.timeout:.3f}"
+    )
     batch_id = options.batch_id or hashlib.sha256(
-        "\n".join(sorted(canonical_targets)).encode("utf-8")
+        batch_fingerprint.encode("utf-8")
     ).hexdigest()[:20]
+    estimated_waves = (len(targets) + options.workers - 1) // options.workers
+    retry_delay_budget = sum(
+        min(5.0, 0.25 * (2 ** attempt) + 0.25)
+        for attempt in range(options.retries)
+    )
+    claim_lease_seconds = max(
+        180,
+        int(
+            estimated_waves
+            * ((options.retries + 1) * options.timeout + retry_delay_budget)
+            * 1.5
+            + 60
+        ),
+    )
 
     keys = {
         target: hashlib.sha256(
@@ -151,7 +169,7 @@ def execute(arguments: list[str]) -> bool:
                     skipped += 1
                     continue
 
-                if store.claim_check(key):
+                if store.claim_check(key, lease_seconds=claim_lease_seconds):
                     claimed[key] = target
                 else:
                     existing = store.get_observation_by_idempotency_key(key)
