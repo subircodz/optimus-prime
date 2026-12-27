@@ -2,6 +2,15 @@
 
 ## [1.300] - 2026-12-27
 
+### Autonomous mission orchestration
+- Added `run <file>` as the primary one-command workflow.
+- Optimus coordinates Ironhide, Bumblebee, Ratchet, optional Jazz, Prowl, Perceptor, and Wheeljack, then prints a consolidated coloured final report.
+- Nemotron Ultra optionally reviews a redacted aggregate summary when NVIDIA_API_KEY is configured. URL paths, query strings, credentials, and request bodies are excluded.
+- Added direct one-shot invocation: `python main.py run targets.txt`.
+- Expanded help into a complete command manual with examples and safety guidance.
+- Added tests for mission routing, evidence redaction, and command documentation.
+
+
 ### Added
 - Completed the eight-Autobot roster with Wheeljack benchmark comparison and Perceptor metrics/anomaly analysis.
 - Added optional NVIDIA Nemotron Ultra integration through the OpenAI-compatible chat completions API.

@@ -93,15 +93,52 @@ NVIDIA_MODEL=nvidia/nemotron-3-ultra-550b-a55b
 
 Never commit .env or paste API keys into issues, logs, screenshots, or chat. .env is ignored by Git. The configured model ID is the default; actual model access depends on NVIDIA account permissions and endpoint availability. Optimus does not send data to NVIDIA unless you explicitly run ai-review.
 
-## Start the command center
+## One-command autonomous mission (recommended)
+
+Put one website URL per line in a UTF-8 text file. Then run:
+
+~~~bash
+python main.py run targets.txt
+~~~
+
+This is the primary operator workflow. Optimus coordinates and delegates:
+1. **Ironhide** validates every target before any connection.
+2. **Bumblebee** performs bounded concurrent HTTP checks and retries.
+3. **Ratchet** classifies final failures and preserves diagnostic evidence.
+4. **Jazz** investigates a bounded sample of failed sites in Chromium when Playwright is installed.
+5. **Prowl** correlates failures into candidate incidents.
+6. **Perceptor** calculates reliability, error distributions, latency percentiles and outlier signals.
+7. **Wheeljack** compares this run's observed response times by host. This is not a controlled benchmark.
+8. **Nemotron Ultra** optionally reviews a redacted summary when NVIDIA_API_KEY is configured. Only hostnames and operational metrics are sent, not URL paths, query strings, credentials or request bodies.
+
+Optimus prints one coloured final report and writes:
+- `reports/optimus-final-report.json`: consolidated evidence and specialist findings.
+- `reports/optimus-final-report.xlsx`: summary and failed websites, including retry and diagnostic reasons.
+- `reports/jazz-batch-<mission-id>.json`: browser evidence, when Jazz is available.
+
+Options:
+
+~~~bash
+python main.py run targets.txt --workers 10 --retries 1 --timeout 8
+python main.py run targets.txt --browser-limit 10
+python main.py run targets.txt --no-browser
+python main.py run targets.txt --no-ai
+python main.py run targets.txt --output reports/my-mission.json
+~~~
+
+Defaults are deliberately conservative for third-party targets. Use only websites you own or are authorised to monitor. A public popularity ranking is not permission to perform security testing.
+
+To open the interactive command center:
 
 ~~~bash
 python main.py
 ~~~
 
+Inside it, enter `run targets.txt` to start the same complete mission.
+
 | Command | Purpose |
 |---|---|
-| help | List commands |
+| run <file> | Run the full autonomous mission and consolidated report |\n| help | List every command and examples |
 | version | Show version 1.300 |
 | team | Show all eight Autobots |
 | status | Show platform status |
@@ -116,7 +153,7 @@ python main.py
 | clear | Clear the terminal |
 | exit | Shut down the command center |
 
-## Perceptor metrics
+## Complete command reference\n\nRun `help` inside the interactive console to display all commands and examples. Every command is also available as a direct one-shot invocation, such as `python main.py team` or `python main.py monitor https://example.com`.\n\n## Perceptor metrics
 
 Provide a JSON array of serialized observation objects, such as an export from the evidence store. Perceptor writes a timestamped JSON report under reports/. It calculates success and failure rates, error-kind counts, median and p95 latency, median absolute deviation, and latency outlier candidates.
 
