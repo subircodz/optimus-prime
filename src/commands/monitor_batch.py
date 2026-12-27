@@ -12,6 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 from src.autobots.bumblebee import Bumblebee
 from src.autobots.ironhide import Ironhide
 from src.autobots.jazz import Jazz
+from src.autobots.jazz.browser import PlaywrightBrowserAdapter
 from src.autobots.optimus import OptimusPrime
 from src.autobots.ratchet import Ratchet
 from src.core import speaker
@@ -396,7 +397,12 @@ def execute(arguments: list[str]) -> bool:
                     "evidence_ids": "",
                 }
             try:
-                browser, assessment = Jazz().investigate(observation.target, observation)
+                jazz = Jazz(
+                    browser_adapter=PlaywrightBrowserAdapter(
+                        timeout_ms=int(options.timeout * 1000)
+                    )
+                )
+                browser, assessment = jazz.investigate(observation.target, observation)
                 return observation.id, {
                     "summary": assessment.summary,
                     "status": assessment.status,
