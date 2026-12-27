@@ -25,6 +25,7 @@ def test_http_client_disables_ambient_proxies_and_sets_connection_limits(monkeyp
     session = FakeSession()
     def make_client(**kwargs):
         session.init_kwargs = kwargs
+        session.trust_env = kwargs["trust_env"]
         return session
 
     monkeypatch.setattr(
@@ -41,9 +42,13 @@ def test_http_client_disables_ambient_proxies_and_sets_connection_limits(monkeyp
 
 def test_http_client_uses_streaming_requests_and_closes_session(monkeypatch):
     session = FakeSession()
+    def make_client(**kwargs):
+        session.trust_env = kwargs["trust_env"]
+        return session
+
     monkeypatch.setattr(
         "src.engines.http.client.httpx.Client",
-        lambda **kwargs: session,
+        make_client,
     )
 
     client = HttpClient()
