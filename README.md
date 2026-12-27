@@ -31,7 +31,7 @@ The first working mission path is implemented: Optimus Prime routes a mission th
 - Runs Ratchet's deterministic diagnosis rules and stores evidence-linked diagnostics.
 - Ignores ambient HTTP proxy environment variables.
 - Does not store exception text.
-- Saves observations in a local SQLite evidence database.
+- Saves observations and Ratchet diagnostics in a local SQLite evidence database.
 - Provides `history [url]` to inspect recent saved checks.
 - Includes unit tests for missions, specialist delegation, observations, HTTP transport, storage, and target validation.
 
@@ -84,7 +84,7 @@ Incident intelligence will only be implemented after reliable observations can b
 
 ## Project status
 
-The project is in active foundation development. Optimus Prime now delegates a real HTTP monitoring mission to Bumblebee, and observations are stored locally with a history command. Browser automation, deeper Ratchet diagnostics, Prowl incident analysis, production-grade SSRF protection, and notifications are still planned.
+The project is in active foundation development. Optimus Prime delegates HTTP monitoring to Bumblebee and technical classification to Ratchet. Both observations and linked diagnoses are stored locally and can be inspected with the history command. Browser automation, deeper Ratchet diagnostics, Prowl incident analysis, production-grade SSRF protection, and notifications are still planned.
 
 ## Documentation
 
