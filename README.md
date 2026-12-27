@@ -66,13 +66,13 @@ Then enter:
 
 ```text
 monitor https://Example.com/Status
-monitor-batch targets.txt --workers 50 --retries 2 --timeout 10
+monitor-batch targets.txt --workers 50 --retries 2 --timeout 10 --output report.csv
 history
 history https://Example.com/Status
 incidents
 ```
 
-Put one URL per line in `targets.txt` (blank lines and `#` comments are ignored). The default batch ID is derived from the unique target list, so rerunning the same list skips completed checks. Supply a new `--batch-id` to intentionally start a fresh logical run. SQLite stores observations, retry history, diagnoses and atomic check claims in `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to use another data directory.
+Put one URL per line in `targets.txt` (blank lines and `#` comments are ignored). The default batch ID is derived from the unique target list and retry/timeout settings, so rerunning the same logical batch skips completed checks. Supply a new `--batch-id` to intentionally start a fresh logical run. A CSV report containing every target, final error, attempt count and retry history is written to the selected output path (or a default batch-named file). SQLite stores observations, retry history, diagnoses and atomic check claims in `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to use another data directory.
 
 Install dependencies:
 
