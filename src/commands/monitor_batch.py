@@ -1,6 +1,7 @@
 """Run a resumable batch of website checks through Optimus Prime."""
 
 import argparse
+import csv
 import hashlib
 from collections import Counter
 from dataclasses import replace
@@ -83,6 +84,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--batch-id",
         help="stable ID for this logical batch; reuse it to resume/skip completed checks",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="CSV report path (default: optimus-batch-<batch-id>.csv)",
     )
     return parser
 
@@ -327,6 +333,45 @@ def execute(arguments: list[str]) -> bool:
         "Concurrency": str(options.workers),
         "Maximum Attempts": str(options.retries + 1),
     })
+
+    output_path = options.output or Path(f"optimus-batch-{batch_id}.csv")
+    try:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with output_path.open("w", encoding="utf-8", newline="") as csv_file:
+            writer = csv.DictWriter(
+                csv_file,
+                fieldnames=[
+                    "target",
+                    "outcome",
+                    "status_code",
+                    "error_kind",
+                    "duration_ms",
+                    "attempts",
+                    "retry_errors",
+                    "final_url",
+                    "redirect_location",
+                    "observation_id",
+                ],
+            )
+            writer.writeheader()
+            for observation in results:
+                writer.writerow({
+                    "target": observation.target,
+                    "outcome": observation.outcome,
+                    "status_code": observation.status_code,
+                    "error_kind": observation.error_kind,
+                    "duration_ms": observation.duration_ms,
+                    "attempts": observation.attempts,
+                    "retry_errors": ";".join(observation.retry_errors),
+                    "final_url": observation.final_url,
+                    "redirect_location": observation.redirect_location,
+                    "observation_id": observation.id,
+                })
+        report({"CSV Report": str(output_path)})
+    except OSError:
+        speaker.optimus(
+            "The batch evidence is saved, but the CSV report could not be written."
+        )
 
     if failures_by_kind:
         print()
