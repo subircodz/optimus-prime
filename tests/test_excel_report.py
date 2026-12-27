@@ -60,6 +60,7 @@ def test_excel_report_includes_jazz_rca_when_available(tmp_path):
     assert sheet["J2"].value == "The API dependency returned HTTP 503."
     assert sheet["K2"].value == "probable"
     assert sheet["L2"].value == "medium"
+    assert sheet["N2"].value is None
     workbook.close()
 
 
