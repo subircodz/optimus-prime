@@ -25,6 +25,7 @@ The first working mission path is implemented: Optimus Prime routes work to dedi
 **Ironhide**
 - Runs the local target-safety policy before an HTTP request is allowed.
 - Blocks unsupported schemes, credentialed URLs, localhost/private/reserved targets, and hostnames resolving to non-public addresses.
+- Retries transient DNS lookup failures a bounded number of times, then fails closed without making an HTTP request.
 - Reports the policy rule and explicitly warns that this is not production-grade SSRF protection.
 
 **Bumblebee**
