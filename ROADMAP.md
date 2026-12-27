@@ -5,7 +5,7 @@
 
 ## 1.300 - Autobot and intelligence release
 
-**Status:** Implemented in source; automated validation pending
+**Status:** Implemented and merged to main; Ubuntu tests and Chromium smoke passed. Windows/macOS CI validation pending.
 
 - [x] Eight distinct Autobot roles represented in the CLI.
 - [x] Wheeljack recorded benchmark comparison with median and p95 reporting.
