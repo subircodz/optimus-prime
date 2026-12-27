@@ -76,8 +76,11 @@ class PlaywrightBrowserAdapter:
 
                 def guard_request(route: Any) -> None:
                     request_url = route.request.url
-                    if not request_url.startswith(("http://", "https://")):
+                    if request_url.startswith(("data:", "blob:", "about:")):
                         route.continue_()
+                        return
+                    if not request_url.startswith(("http://", "https://")):
+                        route.abort("blockedbyclient")
                         return
                     try:
                         validate_target(request_url)
