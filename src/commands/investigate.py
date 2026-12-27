@@ -30,6 +30,10 @@ def execute(arguments: list[str]) -> bool:
     except SystemExit:
         return True
 
+    if options.timeout < 1000:
+        print(f"{Theme.ERROR}--timeout must be at least 1000 milliseconds.{Theme.RESET}")
+        return True
+
     jazz = Jazz(
         browser_adapter=PlaywrightBrowserAdapter(timeout_ms=options.timeout)
     )
