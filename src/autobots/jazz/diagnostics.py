@@ -181,6 +181,25 @@ class Jazz(Autobot):
                 ),
             )
 
+        if browser.document_status is not None and browser.document_status >= 400:
+            return RootCauseAssessment(
+                browser_observation_id=browser.id,
+                category="document_http_error",
+                status="probable",
+                confidence="medium",
+                summary=(
+                    f"The main document returned HTTP {browser.document_status}. "
+                    "The browser confirms the response, but application logs are "
+                    "needed to establish the underlying server-side cause."
+                ),
+                evidence_ids=tuple(evidence_ids),
+                alternatives=(
+                    "Missing or protected route",
+                    "Application or upstream service error",
+                    "Deployment or routing configuration issue",
+                ),
+            )
+
         if browser.navigation_outcome == "failure":
             if http is not None and http.outcome == "success":
                 return RootCauseAssessment(
