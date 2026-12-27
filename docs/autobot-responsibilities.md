@@ -1,6 +1,6 @@
 # Autobot Responsibilities
 
-> Status: Responsibility model; Optimus Prime, Ironhide, Bumblebee, Ratchet, Prowl, and Jazz's initial RCA rules have implementations
+> Status: Optimus Prime, Ironhide, Bumblebee, Ratchet, Prowl, and Jazz have initial implementations. Wheeljack and Perceptor are planned.
 > Scope: Initial specialist roster for Optimus Prime
 
 ## Core rule
@@ -22,6 +22,7 @@ The character names provide the project's identity. The actual boundaries are en
 | **Ironhide** | Security and safety checks | Target configuration, network policy, observed security metadata | Security findings, policy violations, risk flags | Exploit targets, bypass safety policy, or perform remediation |
 | **Prowl** | Incident correlation and investigation timelines | Persisted normalized observations and diagnostic findings | Candidate incidents, ordered timelines, correlations and explicitly unverified hypotheses | Make network requests, run browser checks, or declare causation from timing alone |
 | **Wheeljack** | Engineering experiments and integration prototypes | Approved technical requirements and adapter contracts | Isolated adapter/integration implementations, benchmarks and technical proposals | Run production missions or change core interfaces without review |
+| **Perceptor** | Metrics, trend analysis, and anomaly detection | Persisted observations, diagnostic history, and metric definitions | Trend summaries, baseline deviations, and explainable anomaly candidates | Make HTTP requests, perform browser checks, or claim causation from statistical correlation |
 
 ## Supporting components are not Transformers
 
@@ -154,9 +155,10 @@ Bumblebee's `monitor.py` now contains the first working specialist implementatio
 6. [x] Implement Prowl's initial deterministic candidate grouping and timelines.
 7. [x] Implement Ironhide's initial target-safety gate before HTTP monitoring.
 8. [x] Add Jazz's typed browser evidence contract and deterministic RCA assessment rules.
-9. Implement Jazz's Playwright browser investigation and evidence collection using a separate browser adapter.
+9. [x] Implement Jazz's Playwright browser adapter with per-request URL policy checks and a live investigation command.
 10. Expand Ironhide's security checks before exposing arbitrary target monitoring.
 11. Add Wheeljack's integration workflow when a concrete adapter/integration requires it.
+12. Implement Perceptor only when historical metrics and anomaly-detection requirements are defined.
 
 
 ## Rules for adding another Transformer
@@ -169,4 +171,4 @@ Add a new specialist only when all are true:
 4. It reduces coupling instead of adding another layer of indirection.
 5. The system has a real use case for invoking it.
 
-A roster of six empty classes is not an architecture. Each Autobot earns its place by owning working, tested behavior.
+A roster of empty classes is not an architecture. Planned specialists must remain labelled as planned until they own working, independently tested behavior.
