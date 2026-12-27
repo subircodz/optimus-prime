@@ -20,6 +20,7 @@
 - [x] Add specialist registry and Optimus Prime's first mission delegation workflow.
 - [x] Use timezone-aware UTC mission timestamps.
 - [x] Implement Bumblebee's first real HTTP availability check.
+- [x] Add Ratchet's first deterministic HTTP diagnostic rules and evidence-linked output.
 - [x] Add bounded request timeout and structured failure categories.
 - [x] Disable automatic redirects until each destination can be safely revalidated.
 - [x] Add initial URL validation for schemes, credentials, local/private addresses, and DNS results.
@@ -68,7 +69,7 @@
 
 **Status:** Planned
 
-- Ratchet deterministic failure classification.
+- Expand Ratchet's deterministic failure classification beyond the initial HTTP rules.
 - Ironhide security checks and network policy.
 - Evidence-linked diagnostic records.
 
