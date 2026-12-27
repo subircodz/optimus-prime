@@ -14,6 +14,8 @@ from src.commands.incidents import execute as incidents
 from src.commands.monitor import execute as monitor
 from src.commands.monitor_batch import execute as monitor_batch
 from src.commands.status import execute as status
+from src.commands.team import execute as team
+from src.commands.investigate import execute as investigate
 from src.commands.version import execute as version
 
 
@@ -25,6 +27,8 @@ class MissionDispatcher:
             "help": help_command,
             "version": version,
             "status": status,
+            "team": team,
+            "investigate": investigate,
             "clear": clear,
             "exit": exit_program,
             "quit": exit_program,
