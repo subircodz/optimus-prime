@@ -7,6 +7,11 @@ Do not expose this prototype as a public, multi-user URL-fetching service.
 
 import ipaddress
 import socket
+
+
+class TargetResolutionError(ValueError):
+    """Raised when a hostname cannot currently be resolved safely."""
+
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
@@ -55,11 +60,11 @@ def validate_target(url: str) -> None:
             type=socket.SOCK_STREAM,
         )
     except OSError as exc:
-        raise ValueError("Target hostname could not be resolved") from exc
+        raise TargetResolutionError("Target hostname could not be resolved") from exc
 
     addresses = {record[4][0] for record in records}
     if not addresses:
-        raise ValueError("Target hostname did not resolve to an address")
+        raise TargetResolutionError("Target hostname did not resolve to an address")
 
     for value in addresses:
         try:
