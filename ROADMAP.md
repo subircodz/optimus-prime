@@ -24,18 +24,19 @@
 - [x] Disable automatic redirects until each destination can be safely revalidated.
 - [x] Add initial URL validation for schemes, credentials, local/private addresses, and DNS results.
 - [x] Add unit tests for observations, monitoring outcomes, and target validation.
-- [x] Run and verify the test suite in CI (26 tests passed on the previous implementation commit; latest observation-ID changes are pending CI).
+- [x] Run and verify the unit test suite in GitHub Actions.
 - [ ] Add robust connection-time destination enforcement before public exposure.
 - [ ] Add explicit retry policy only after retry semantics and idempotency are tested.
 
 ## v0.3.0 — Observation storage and reporting
 
-**Status:** Planned
+**Status:** In progress
 
-- Storage interface and local persistence.
-- Timestamped observation history.
-- Console and JSON reports with stable observation identifiers.
-- Retention and redaction policies.
+- [x] SQLite evidence store for immutable monitoring observations.
+- [x] Timestamped observation history and CLI `history` command.
+- [x] Stable observation identifiers and parameterized history queries.
+- [ ] Exportable JSON reports.
+- [ ] Retention and redaction policies.
 
 ## v0.4.0 — Browser automation
 
