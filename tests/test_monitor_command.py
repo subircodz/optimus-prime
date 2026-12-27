@@ -49,6 +49,7 @@ def test_monitor_command_routes_through_optimus_and_saves_evidence(monkeypatch):
     monkeypatch.setattr(monitor_command, "EvidenceStore", FakeEvidenceStore)
     monkeypatch.setattr(monitor_command.speaker, "optimus", lambda message: None)
     monkeypatch.setattr(monitor_command.speaker, "bumblebee", lambda message: None)
+    monkeypatch.setattr(monitor_command.speaker, "ratchet", lambda message: None)
     monkeypatch.setattr(monitor_command, "mission_report", lambda title: None)
     monkeypatch.setattr(monitor_command, "report", lambda items: None)
 
