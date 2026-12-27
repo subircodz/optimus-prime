@@ -6,6 +6,7 @@ import httpx
 
 from src.autobots.bumblebee.monitor import Bumblebee
 from src.core.mission import Mission
+from src.shared.target_validation import TargetResolutionError
 
 
 class FakeResponse:
@@ -268,4 +269,29 @@ def test_bumblebee_captures_generic_httpx_error_without_retrying():
     assert result.outcome == "failure"
     assert result.error_kind == "httpx_error"
     assert result.attempts == 1
+    assert len(client.calls) == 1
+
+
+def test_bumblebee_retries_dns_preflight_failures_before_connecting():
+    validation_attempts = []
+
+    def validator(_):
+        validation_attempts.append(1)
+        if len(validation_attempts) < 3:
+            raise TargetResolutionError("temporary DNS failure")
+
+    client = FakeClient()
+    bee = Bumblebee(
+        client=client,
+        target_validator=validator,
+        max_attempts=3,
+        sleep=lambda _: None,
+        jitter=lambda low, high: 0,
+    )
+
+    result = bee.monitor("https://example.com")
+
+    assert result.outcome == "success"
+    assert result.attempts == 3
+    assert result.retry_errors == ("dns_error", "dns_error")
     assert len(client.calls) == 1
