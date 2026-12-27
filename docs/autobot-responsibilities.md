@@ -1,6 +1,6 @@
 # Autobot Responsibilities
 
-> Status: Responsibility model; Optimus Prime and Bumblebee have initial implementations
+> Status: Responsibility model; Optimus Prime, Bumblebee, and Ratchet have initial implementations
 > Scope: Initial specialist roster for Optimus Prime
 
 ## Core rule
@@ -98,7 +98,7 @@ Do not build a complex plugin framework yet. Start with explicit Python classes 
 All specialist findings must preserve their source:
 
 - Bumblebee and Jazz create observations.
-- Ratchet creates diagnostic interpretations linked to observations.
+- Ratchet creates deterministic diagnostic interpretations linked to observations.
 - Prowl creates correlations and hypotheses linked to observation/diagnostic IDs.
 - The Report Engine presents these records without changing their meaning.
 - Optimus summarizes the result while preserving uncertainty.
