@@ -54,3 +54,26 @@ def test_help_contains_every_operational_command(capsys):
         "clear", "help", "exit / quit",
     ):
         assert command in output
+
+
+def test_batch_progress_tracks_real_completions_and_preserves_order(capsys):
+    from src.commands.monitor_batch import _execute_with_progress
+    from src.core.mission import Mission
+
+    class FakeOptimus:
+        def execute(self, mission):
+            return mission
+
+    missions = [
+        Mission(name=f"check-{index}", assigned_to="Bumblebee", target=f"https://site-{index}.example")
+        for index in range(3)
+    ]
+    results = _execute_with_progress(
+        FakeOptimus(), missions, max_workers=2, stage="BUMBLEBEE", color=""
+    )
+
+    assert [item.name for item in results] == [item.name for item in missions]
+    output = capsys.readouterr().out
+    assert "BUMBLEBEE" in output
+    assert "3/3" in output
+    assert "100.0%" in output
