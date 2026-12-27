@@ -6,6 +6,8 @@ https://httpbin.org/status/200
 # HTTP response cases
 https://httpbin.org/status/301
 https://httpbin.org/status/404
+https://httpbin.org/status/408
+https://httpbin.org/status/425
 https://httpbin.org/status/418
 https://httpbin.org/status/429
 https://httpbin.org/status/500
@@ -21,6 +23,8 @@ https://nonexistent.optimus-prime-test.invalid
 # Malformed or unsupported URLs. Ironhide should reject these without a request.
 https://
 https://example.com:99999
+https://example.com:abc
+https://[::1
 not-a-url
 ftp://example.com
 file:///etc/passwd
@@ -32,3 +36,4 @@ http://localhost
 http://127.0.0.1
 http://192.0.2.10
 http://[::1]
+http://[fc00::1]
