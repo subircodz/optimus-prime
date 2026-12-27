@@ -50,6 +50,10 @@ def execute(arguments: list[str]) -> bool:
                 "Security Gate": "Blocked",
                 "Rule": security.rule_id,
                 "Assessment": security.summary,
+                "Validation Attempts": str(security.attempts),
+                "Earlier DNS Failures": (
+                    ", ".join(security.retry_errors) or "None"
+                ),
             })
             speaker.ironhide("Target blocked. No HTTP request was made.")
             return True
