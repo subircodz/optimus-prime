@@ -17,7 +17,7 @@ The character names provide the project's identity. The actual boundaries are en
 |---|---|---|---|---|
 | **Optimus Prime** | Mission orchestration and final decision routing | Operator request, mission state, specialist results | Mission plan, assignments, consolidated result | Perform low-level HTTP/browser checks or fabricate specialist findings |
 | **Bumblebee** | HTTP website reconnaissance and availability checks | Validated target and monitoring policy | Availability, status, latency, redirect and transport observations | Browser automation, incident correlation, report formatting |
-| **Jazz** | Browser-based experience checks | Target and browser-check definition | Page-load, rendered-content, interaction and screenshot observations | Decide root cause or perform HTTP monitoring independently |
+| **Jazz** | Browser investigation and evidence-backed root-cause assessment | Target, browser journey and linked monitoring evidence | Browser telemetry, failed requests, console errors, user-impact findings and qualified RCA assessments | Perform HTTP monitoring independently, invent backend causes, or claim certainty without evidence |
 | **Ratchet** | Technical diagnostics and health interpretation | Raw monitoring/browser observations and diagnostic context | Structured failure classification, diagnostic notes, recovery indicators | Change the monitored system or claim unsupported root causes |
 | **Ironhide** | Security and safety checks | Target configuration, network policy, observed security metadata | Security findings, policy violations, risk flags | Exploit targets, bypass safety policy, or perform remediation |
 | **Prowl** | Incident correlation and investigation timelines | Persisted normalized observations and diagnostic findings | Candidate incidents, ordered timelines, correlations and explicitly unverified hypotheses | Make network requests, run browser checks, or declare causation from timing alone |
@@ -97,9 +97,9 @@ Do not build a complex plugin framework yet. Start with explicit Python classes 
 
 All specialist findings must preserve their source:
 
-- Bumblebee and Jazz create observations.
-- Ratchet creates deterministic diagnostic interpretations linked to observations.
-- Prowl creates correlations and hypotheses linked to observation/diagnostic IDs.
+- Bumblebee creates HTTP observations; Jazz creates browser observations and evidence-linked root-cause assessments.
+- Ratchet creates deterministic technical classifications linked to observations.
+- Prowl creates cross-target correlations and hypotheses linked to observation/diagnostic IDs.
 - The Report Engine presents these records without changing their meaning.
 - Optimus summarizes the result while preserving uncertainty.
 
@@ -153,7 +153,7 @@ Bumblebee's `monitor.py` now contains the first working specialist implementatio
 5. [x] Implement Ratchet's deterministic HTTP diagnostic classification.
 6. [x] Implement Prowl's initial deterministic candidate grouping and timelines.
 7. [x] Implement Ironhide's initial target-safety gate before HTTP monitoring.
-8. Implement Jazz's browser checks using a separate browser adapter.
+8. Implement Jazz's Playwright browser investigation, evidence collection and qualified RCA assessments using a separate browser adapter.
 9. Expand Ironhide's security checks before exposing arbitrary target monitoring.
 10. Add Wheeljack's integration workflow when a concrete adapter/integration requires it.
 
