@@ -1,6 +1,6 @@
 # Autobot Responsibilities
 
-> Status: Optimus Prime, Ironhide, Bumblebee, Ratchet, Prowl, and Jazz have initial implementations. Wheeljack and Perceptor are planned.
+> Status: All eight Autobots have implemented, independently testable capabilities. Jazz requires the optional Playwright browser dependency.
 > Scope: Initial specialist roster for Optimus Prime
 
 ## Core rule
@@ -21,8 +21,8 @@ The character names provide the project's identity. The actual boundaries are en
 | **Ratchet** | Technical diagnostics and health interpretation | Raw monitoring/browser observations and diagnostic context | Structured failure classification, diagnostic notes, recovery indicators | Change the monitored system or claim unsupported root causes |
 | **Ironhide** | Security and safety checks | Target configuration, network policy, observed security metadata | Security findings, policy violations, risk flags | Exploit targets, bypass safety policy, or perform remediation |
 | **Prowl** | Incident correlation and investigation timelines | Persisted normalized observations and diagnostic findings | Candidate incidents, ordered timelines, correlations and explicitly unverified hypotheses | Make network requests, run browser checks, or declare causation from timing alone |
-| **Wheeljack** | Engineering experiments and integration prototypes | Approved technical requirements and adapter contracts | Isolated adapter/integration implementations, benchmarks and technical proposals | Run production missions or change core interfaces without review |
-| **Perceptor** | Metrics, trend analysis, and anomaly detection | Persisted observations, diagnostic history, and metric definitions | Trend summaries, baseline deviations, and explainable anomaly candidates | Make HTTP requests, perform browser checks, or claim causation from statistical correlation |
+| **Wheeljack** | Engineering benchmark comparison | Named candidate benchmark samples in milliseconds | Sample count, median, p95, min/max, and a latency comparison | Execute arbitrary code or claim incomparable test runs are equivalent |
+| **Perceptor** | Service metrics and latency anomaly signals | Normalized monitoring observations | Success/failure rates, error-kind counts, median/p95 latency, MAD, and outlier candidates | Make HTTP requests, forecast from one window, or claim causation from statistical correlation |
 
 ## Supporting components are not Transformers
 
@@ -74,7 +74,7 @@ Keeping these as platform services avoids inventing a Transformer for every util
               Consolidated result
 ```
 
-Wheeljack works alongside the engineering lifecycle: building and testing adapters or experimental integrations behind stable interfaces. He is not automatically invoked in every monitoring mission.
+Wheeljack analyzes recorded benchmark samples supplied as JSON and compares candidates by median and p95 latency. He does not execute arbitrary benchmark code. Perceptor analyzes serialized observations and reports deterministic metrics plus robust latency outlier candidates. Both capabilities are independently invokable through the CLI and mission interface.
 
 The flow above is conceptual. The implementation may skip specialists when a mission does not require their capability. For example, a simple HTTP availability check does not need Jazz or Prowl.
 
@@ -157,8 +157,9 @@ Bumblebee's `monitor.py` now contains the first working specialist implementatio
 8. [x] Add Jazz's typed browser evidence contract and deterministic RCA assessment rules.
 9. [x] Implement Jazz's Playwright browser adapter with per-request URL policy checks and a live investigation command.
 10. Expand Ironhide's security checks before exposing arbitrary target monitoring.
-11. Add Wheeljack's integration workflow when a concrete adapter/integration requires it.
-12. Implement Perceptor only when historical metrics and anomaly-detection requirements are defined.
+11. [x] Implement Wheeljack's recorded benchmark comparison and CLI workflow.
+12. [x] Implement Perceptor's service metrics, latency percentiles, anomaly signals, and CLI workflow.
+13. [x] Add optional NVIDIA Nemotron Ultra evidence review, with explicit operator invocation and no autonomous remediation.
 
 
 ## Rules for adding another Transformer

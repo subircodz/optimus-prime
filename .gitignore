@@ -132,6 +132,7 @@ Desktop.ini
 
 .env
 .env.*
+!.env.example
 
 # Never commit secret keys.
 
