@@ -1,15 +1,16 @@
 """Normalized, immutable observations produced by monitoring specialists."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Literal
+from uuid import uuid4
 
 Outcome = Literal["success", "failure"]
 
 
 @dataclass(frozen=True, slots=True)
 class Observation:
-    """One timestamped result from a single monitoring check."""
+    """One uniquely identified, timestamped result from a monitoring check."""
 
     target: str
     check_type: str
@@ -20,6 +21,7 @@ class Observation:
     final_url: str | None = None
     redirect_location: str | None = None
     error_kind: str | None = None
+    id: str = field(default_factory=lambda: str(uuid4()))
 
     def __post_init__(self) -> None:
         if self.observed_at.tzinfo is None or self.observed_at.utcoffset() is None:
@@ -31,6 +33,7 @@ class Observation:
         """Return a JSON-friendly representation with a UTC timestamp."""
 
         return {
+            "id": self.id,
             "target": self.target,
             "check_type": self.check_type,
             "outcome": self.outcome,
