@@ -1,15 +1,16 @@
-"""SQLite-backed evidence storage for monitoring observations."""
+"""SQLite-backed evidence storage for observations and diagnostics."""
 
 import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.models.diagnostic import Diagnostic
 from src.models.observation import Observation
 
 
 class EvidenceStore:
-    """Persist immutable monitoring observations in a local SQLite database."""
+    """Persist immutable monitoring evidence in a local SQLite database."""
 
     def __init__(self, database_path: str | Path | None = None) -> None:
         if database_path is None:
@@ -28,6 +29,7 @@ class EvidenceStore:
 
         self._connection = sqlite3.connect(str(database_path))
         self._connection.row_factory = sqlite3.Row
+        self._connection.execute("PRAGMA foreign_keys = ON")
         self._initialize()
 
     def _initialize(self) -> None:
@@ -51,6 +53,28 @@ class EvidenceStore:
             """
             CREATE INDEX IF NOT EXISTS idx_observations_target_time
             ON observations (target, observed_at DESC)
+            """
+        )
+        self._connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS diagnostics (
+                id TEXT PRIMARY KEY,
+                observation_id TEXT NOT NULL,
+                rule_id TEXT NOT NULL,
+                category TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (observation_id)
+                    REFERENCES observations (id)
+                    ON DELETE CASCADE
+            )
+            """
+        )
+        self._connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_diagnostics_observation_time
+            ON diagnostics (observation_id, created_at DESC)
             """
         )
         self._connection.commit()
@@ -80,6 +104,31 @@ class EvidenceStore:
                     observation.final_url,
                     observation.redirect_location,
                     observation.error_kind,
+                ),
+            )
+        return cursor.rowcount == 1
+
+    def save_diagnostic(self, diagnostic: Diagnostic) -> bool:
+        """Save a diagnostic linked to an existing observation."""
+
+        with self._connection:
+            cursor = self._connection.execute(
+                """
+                INSERT INTO diagnostics (
+                    id, observation_id, rule_id, category,
+                    severity, summary, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO NOTHING
+                """,
+                (
+                    diagnostic.id,
+                    diagnostic.observation_id,
+                    diagnostic.rule_id,
+                    diagnostic.category,
+                    diagnostic.severity,
+                    diagnostic.summary,
+                    diagnostic.created_at.astimezone(timezone.utc).isoformat(),
                 ),
             )
         return cursor.rowcount == 1
@@ -125,6 +174,22 @@ class EvidenceStore:
 
         return [self._to_observation(row) for row in rows]
 
+    def list_diagnostics(
+        self,
+        observation_id: str,
+    ) -> list[Diagnostic]:
+        """Return diagnostics linked to one observation."""
+
+        rows = self._connection.execute(
+            """
+            SELECT * FROM diagnostics
+            WHERE observation_id = ?
+            ORDER BY created_at DESC, id ASC
+            """,
+            (observation_id,),
+        ).fetchall()
+        return [self._to_diagnostic(row) for row in rows]
+
     @staticmethod
     def _to_observation(row: sqlite3.Row) -> Observation:
         return Observation(
@@ -138,6 +203,18 @@ class EvidenceStore:
             final_url=row["final_url"],
             redirect_location=row["redirect_location"],
             error_kind=row["error_kind"],
+        )
+
+    @staticmethod
+    def _to_diagnostic(row: sqlite3.Row) -> Diagnostic:
+        return Diagnostic(
+            id=row["id"],
+            observation_id=row["observation_id"],
+            rule_id=row["rule_id"],
+            category=row["category"],
+            severity=row["severity"],
+            summary=row["summary"],
+            created_at=datetime.fromisoformat(row["created_at"]),
         )
 
     def close(self) -> None:
