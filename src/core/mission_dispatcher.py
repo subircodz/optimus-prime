@@ -10,6 +10,7 @@ from src.commands.clear import execute as clear
 from src.commands.exit import execute as exit_program
 from src.commands.help import execute as help_command
 from src.commands.history import execute as history
+from src.commands.incidents import execute as incidents
 from src.commands.monitor import execute as monitor
 from src.commands.status import execute as status
 from src.commands.version import execute as version
@@ -28,6 +29,7 @@ class MissionDispatcher:
             "quit": exit_program,
             "monitor": monitor,
             "history": history,
+            "incidents": incidents,
         }
 
     def dispatch(self, command: str) -> bool:
