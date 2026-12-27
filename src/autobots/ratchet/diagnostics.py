@@ -18,7 +18,7 @@ class Ratchet(Autobot):
         """Apply a stable rule to one observation and cite its evidence ID."""
 
         if observation.outcome == "success":
-            if observation.status_code is not None and 300 <= observation.status_code < 400:
+            if observation.status_code in {300, 301, 302, 303, 307, 308}:
                 return Diagnostic(
                     observation_id=observation.id,
                     rule_id="HTTP-REDIRECT-001",
