@@ -211,8 +211,8 @@ def test_monitor_many_preserves_order_and_respects_worker_limit():
     )
 
     assert len(results) == 12
-    assert results[0].target == "https://site-0.example/"
-    assert results[-1].target == "https://site-11.example/"
+    assert results[0].target == "https://site-0.example"
+    assert results[-1].target == "https://site-11.example"
     assert 1 < client.max_active <= 3
 
 
