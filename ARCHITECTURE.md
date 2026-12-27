@@ -26,7 +26,7 @@ Optimus Prime is a website monitoring and operational intelligence platform. Opt
 |---|---|---|
 | Optimus Prime | Mission planning, specialist assignment, result consolidation | Low-level monitoring or browser operations |
 | Bumblebee | HTTP availability and monitoring observations | Browser automation or incident correlation |
-| Jazz | Browser rendering, page behavior, and interaction checks | HTTP monitoring or root-cause decisions |
+| Jazz | Browser investigation, browser-visible failure analysis, and evidence-backed RCA assessments | HTTP monitoring or unsupported backend root-cause claims |
 | Ratchet | Technical diagnostics and failure classification | System remediation or unsupported root-cause claims |
 | Ironhide | Security checks and network-safety policy enforcement | Exploitation or unapproved remediation |
 | Prowl | Deterministic event correlation, incident lifecycle, evidence timelines, hypotheses | Network requests or browser checks |
@@ -88,7 +88,7 @@ The existing `MissionDispatcher` maps CLI commands to command handlers. It is no
 
 ### Bumblebee: HTTP monitoring
 
-Collects website-level observations such as:
+Collects website-level observations using HTTPX pooled connections and bounded concurrent missions. The batch CLI limits concurrent workers and connection count, retries selected transient failures with exponential backoff and jitter, and records attempt history. Observations from batch runs carry idempotency keys and are persisted behind atomic SQLite claims. Collects measurements such as:
 
 - Reachability and HTTP status.
 - Request duration and timeout outcomes.
@@ -100,7 +100,7 @@ Bumblebee produces normalized observations. It does not decide why a failure occ
 
 ### Jazz: browser checks
 
-Performs checks requiring browser behavior, including JavaScript-rendered content, screenshots, navigation, and user-visible page interactions. Jazz uses a browser adapter and emits normalized observations. It does not replace Bumblebee's HTTP-level checks.
+Performs checks requiring browser behavior, including JavaScript-rendered content, navigation, user-visible interactions, console errors, uncaught page exceptions, failed resource/API requests, and selected screenshots/traces. Jazz uses an isolated browser adapter and emits normalized observations plus qualified root-cause assessments linked to evidence. Jazz may identify browser-visible causes when directly supported, but cannot infer private backend causes from a browser symptom alone. It does not replace Bumblebee's HTTP-level checks. See [Jazz RCA design](docs/jazz-rca.md).
 
 ### Ratchet: diagnostics
 
