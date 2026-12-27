@@ -33,6 +33,7 @@ See [Autobot Responsibilities](docs/autobot-responsibilities.md) for input and o
 - Perceptor service success/failure rates, error distributions, latency percentiles, and median-absolute-deviation outlier signals.
 - Optional NVIDIA Nemotron Ultra evidence review through NVIDIA's OpenAI-compatible chat completions API.
 - Coloured terminal output with a distinct emoji for each Autobot.
+- Live animated, stage-by-stage progress bars for Ironhide validation, Bumblebee HTTP checks, Ratchet diagnosis, and Jazz browser investigations. Progress advances only when real tasks complete; TTY terminals animate the spinner while work is in flight.
 - Styled Excel workbook with summary and failed-websites sheets.
 
 ## Download a 1,000-site test set
@@ -88,6 +89,8 @@ The standard HTTP monitor does not require Playwright. If browser support is mis
 
 ## Configure NVIDIA Nemotron Ultra
 
+The repository includes `.env.example`, not a real `.env`. The real `.env` is created locally and is intentionally ignored by Git so your API key cannot be committed. Dotfiles may be hidden in your file manager; press Ctrl+H to display them.
+
 Copy the example configuration and add your NVIDIA API key locally.
 
 Linux/macOS:
@@ -120,7 +123,8 @@ Put one website URL per line in a UTF-8 text file. Then run:
 python main.py run targets.txt
 ~~~
 
-This is the primary operator workflow. Optimus coordinates and delegates:
+This is the primary operator workflow. Optimus coordinates and delegates. During execution, the terminal shows live coloured progress for each active Autobot, including completed targets, total targets, and percentage. In redirected logs, it prints periodic progress snapshots instead of carriage-return animation.
+
 1. **Ironhide** validates every target before any connection.
 2. **Bumblebee** performs bounded concurrent HTTP checks and retries.
 3. **Ratchet** classifies final failures and preserves diagnostic evidence.
