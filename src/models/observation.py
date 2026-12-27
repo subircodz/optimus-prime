@@ -10,7 +10,7 @@ Outcome = Literal["success", "failure"]
 
 @dataclass(frozen=True, slots=True)
 class Observation:
-    """One uniquely identified, timestamped result from a monitoring check."""
+    """One timestamped check result, including bounded retry history."""
 
     target: str
     check_type: str
@@ -21,6 +21,9 @@ class Observation:
     final_url: str | None = None
     redirect_location: str | None = None
     error_kind: str | None = None
+    attempts: int = 1
+    retry_errors: tuple[str, ...] = ()
+    idempotency_key: str | None = None
     id: str = field(default_factory=lambda: str(uuid4()))
 
     def __post_init__(self) -> None:
@@ -28,8 +31,12 @@ class Observation:
             raise ValueError("observed_at must be timezone-aware")
         if self.duration_ms is not None and self.duration_ms < 0:
             raise ValueError("duration_ms cannot be negative")
+        if self.attempts < 1:
+            raise ValueError("attempts must be at least 1")
+        if len(self.retry_errors) > self.attempts - 1:
+            raise ValueError("retry_errors cannot exceed the number of retries")
 
-    def to_dict(self) -> dict[str, str | float | int | None]:
+    def to_dict(self) -> dict[str, object]:
         """Return a JSON-friendly representation with a UTC timestamp."""
 
         return {
@@ -43,6 +50,9 @@ class Observation:
             "final_url": self.final_url,
             "redirect_location": self.redirect_location,
             "error_kind": self.error_kind,
+            "attempts": self.attempts,
+            "retry_errors": list(self.retry_errors),
+            "idempotency_key": self.idempotency_key,
         }
 
     @classmethod
@@ -51,6 +61,7 @@ class Observation:
 
         duration = values.get("duration_ms")
         status_code = values.get("status_code")
+        retry_errors = values.get("retry_errors", [])
         return cls(
             id=str(values["id"]),
             target=str(values["target"]),
@@ -72,6 +83,13 @@ class Observation:
             error_kind=(
                 str(values["error_kind"])
                 if values.get("error_kind") is not None
+                else None
+            ),
+            attempts=int(values.get("attempts", 1)),
+            retry_errors=tuple(str(item) for item in retry_errors),
+            idempotency_key=(
+                str(values["idempotency_key"])
+                if values.get("idempotency_key") is not None
                 else None
             ),
         )
