@@ -3,7 +3,7 @@
 > Current version: v1.300
 > Development status: active foundation development
 
-## v0.1.0 — Repository foundation
+## v0.1.0 - Repository foundation
 
 **Status:** Completed
 
@@ -11,7 +11,7 @@
 - Mission and Autobot abstractions.
 - Architecture, engineering standards, and documentation.
 
-## v0.2.0 — Core monitoring engine
+## v0.2.0 - Core monitoring engine
 
 **Status:** In progress
 
@@ -32,7 +32,7 @@
 - [x] Add bounded concurrent mission execution and HTTPX connection pooling.
 - [x] Add resumable batch runs with atomic SQLite claims and idempotent result persistence.
 
-## v0.3.0 — Observation storage and reporting
+## v0.3.0 - Observation storage and reporting
 
 **Status:** In progress
 
@@ -46,7 +46,7 @@
 - [x] Persist retry attempt history and per-target batch idempotency keys.
 - [ ] Retention and redaction policies.
 
-## v0.4.0 — Browser automation and RCA
+## v0.4.0 - Browser automation and RCA
 
 **Status:** In progress
 
@@ -59,7 +59,7 @@
 - Jazz root-cause assessments with supporting/contradicting evidence and explicit confidence/unknown states.
 - [x] Browser observations normalized to the shared contract.
 
-## v0.5.0 — Website analysis
+## v0.5.0 - Website analysis
 
 **Status:** Planned
 
@@ -67,7 +67,7 @@
 - Metadata and response-header inspection.
 - Redirect analysis with destination validation.
 
-## v0.6.0 — Advanced monitoring
+## v0.6.0 - Advanced monitoring
 
 **Status:** Planned
 
@@ -77,7 +77,7 @@
 - Tune concurrency and connection pools using load tests at 100, 500 and 1,000 targets.
 - Robust network destination enforcement.
 
-## v0.7.0 — Diagnostics and security
+## v0.7.0 - Diagnostics and security
 
 **Status:** Planned
 
@@ -85,7 +85,7 @@
 - Expand Ironhide's security checks beyond the initial local target-safety gate.
 - Evidence-linked diagnostic records.
 
-## v0.8.0 — Dashboard, API, and notifications
+## v0.8.0 - Dashboard, API, and notifications
 
 **Status:** Planned
 
@@ -93,7 +93,7 @@
 - Configurable notifications and alert deduplication.
 - Authentication and authorization before multi-user exposure.
 
-## v0.9.0 — Incident intelligence
+## v0.9.0 - Incident intelligence
 
 **Status:** Planned; depends on reliable monitoring and persistence
 
@@ -104,7 +104,7 @@
 - Optional AI-assisted summaries only after deterministic outputs are reliable.
 - No autonomous remediation.
 
-## v1.0.0 — First stable release
+## v1.0.0 - First stable release
 
 **Status:** Target
 
