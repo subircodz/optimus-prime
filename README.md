@@ -11,7 +11,7 @@ Optimus Prime is a modular Python project for website monitoring and evidence-ba
 | **Optimus Prime** | Mission planning, specialist assignment, result consolidation |
 | **Bumblebee** | HTTP availability and website monitoring |
 | **Jazz** | Browser rendering, navigation, and interaction checks |
-| **Ratchet** | Technical diagnostics and failure classification |
+| **Ratchet** | Deterministic HTTP failure classification and evidence-linked diagnostics |
 | **Ironhide** | Security checks and network-safety policy |
 | **Prowl** | Incident correlation, timelines, and evidence-linked hypotheses |
 | **Wheeljack** | Engineering experiments and isolated integrations |
@@ -28,6 +28,7 @@ The first working mission path is implemented: Optimus Prime routes a mission th
 - Records status code, measured duration, final URL, redirect location, and a structured error category.
 - Treats HTTP 4xx/5xx responses as failed checks.
 - Streams responses without downloading/storing response bodies.
+- Runs Ratchet's deterministic diagnosis rules and stores evidence-linked diagnostics.
 - Ignores ambient HTTP proxy environment variables.
 - Does not store exception text.
 - Saves observations in a local SQLite evidence database.
@@ -72,8 +73,8 @@ Do not expose this prototype as a public, multi-user URL-fetching service. A pro
 
 1. **Bumblebee:** reliable HTTP monitoring and normalized observations.
 2. **Evidence Store:** persistence and history.
-3. **Jazz:** browser-based checks through a separate browser adapter.
-4. **Ratchet:** deterministic technical diagnostics.
+3. **Ratchet:** deterministic technical diagnostics.
+4. **Jazz:** browser-based checks through a separate browser adapter.
 5. **Prowl:** incident lifecycle, correlation, and evidence timelines.
 6. **Ironhide:** stronger security policy and security-oriented checks.
 7. **Wheeljack:** integrations and engineering experiments.
@@ -83,7 +84,7 @@ Incident intelligence will only be implemented after reliable observations can b
 
 ## Project status
 
-The project is in active foundation development. Optimus Prime now delegates a real HTTP monitoring mission to Bumblebee, and observations are stored locally with a history command. Browser automation, Ratchet diagnostics, Prowl incident analysis, production-grade SSRF protection, and notifications are still planned.
+The project is in active foundation development. Optimus Prime now delegates a real HTTP monitoring mission to Bumblebee, and observations are stored locally with a history command. Browser automation, deeper Ratchet diagnostics, Prowl incident analysis, production-grade SSRF protection, and notifications are still planned.
 
 ## Documentation
 
