@@ -24,6 +24,7 @@
 - [x] Add bounded request timeout and structured failure categories.
 - [x] Disable automatic redirects until each destination can be safely revalidated.
 - [x] Add initial URL validation for schemes, credentials, local/private addresses, and DNS results.
+- [x] Add Ironhide's first target-safety gate before Bumblebee can make an HTTP request.
 - [x] Add unit tests for observations, monitoring outcomes, and target validation.
 - [x] Run and verify the unit test suite in GitHub Actions.
 - [ ] Add robust connection-time destination enforcement before public exposure.
@@ -72,7 +73,7 @@
 **Status:** Planned
 
 - Expand Ratchet's deterministic failure classification beyond the initial HTTP rules.
-- Ironhide security checks and network policy.
+- Expand Ironhide's security checks beyond the initial local target-safety gate.
 - Evidence-linked diagnostic records.
 
 ## v0.8.0 — Dashboard, API, and notifications
