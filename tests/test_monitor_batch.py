@@ -1,3 +1,4 @@
+import csv
 from datetime import datetime, timezone
 from threading import Lock
 
@@ -86,9 +87,18 @@ def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
     monkeypatch.setattr(monitor_batch, "mission_report", lambda title: None)
     monkeypatch.setattr(monitor_batch, "report", lambda items: None)
 
-    args = [str(targets_file), "--workers", "50"]
+    output_file = tmp_path / "batch-results.csv"
+    args = [
+        str(targets_file),
+        "--workers",
+        "50",
+        "--output",
+        str(output_file),
+    ]
     assert monitor_batch.execute(args) is True
     assert len(calls) == 1000
+    with output_file.open(encoding="utf-8", newline="") as report_file:
+        assert len(list(csv.DictReader(report_file))) == 1000
 
     # The same logical input gets the same default batch ID and is not rechecked.
     assert monitor_batch.execute(args) is True
