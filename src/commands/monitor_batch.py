@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import Counter
 from dataclasses import replace
@@ -432,6 +433,8 @@ def execute(arguments: list[str]) -> bool:
                     "evidence_ids": ", ".join(assessment.evidence_ids),
                     "category": assessment.category,
                     "browser_observation": str(browser.id),
+                    "browser_observation_json": json.dumps(browser.to_dict()),
+                    "assessment_json": json.dumps(assessment.to_dict()),
                 }
             except Exception as exc:
                 return observation.id, {
@@ -455,6 +458,30 @@ def execute(arguments: list[str]) -> bool:
             for future in as_completed(futures):
                 observation_id, finding = future.result()
                 jazz_findings[observation_id] = finding
+
+    jazz_evidence_path = ""
+    if jazz_findings:
+        evidence_records = []
+        for observation_id, finding in jazz_findings.items():
+            browser_json = finding.get("browser_observation_json")
+            assessment_json = finding.get("assessment_json")
+            if browser_json and assessment_json:
+                evidence_records.append({
+                    "http_observation_id": observation_id,
+                    "browser_observation": json.loads(browser_json),
+                    "root_cause_assessment": json.loads(assessment_json),
+                })
+        if evidence_records:
+            evidence_dir = Path("reports")
+            evidence_dir.mkdir(exist_ok=True)
+            evidence_file = evidence_dir / f"jazz-batch-{batch_id}.json"
+            evidence_file.write_text(
+                json.dumps({"batch_id": batch_id, "investigations": evidence_records}, indent=2),
+                encoding="utf-8",
+            )
+            jazz_evidence_path = str(evidence_file)
+            for finding in jazz_findings.values():
+                finding["evidence_file"] = jazz_evidence_path
 
     output_path = options.output or Path(f"optimus-batch-{batch_id}.xlsx")
     try:
