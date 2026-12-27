@@ -24,9 +24,23 @@ It is designed to do more than report whether a website is up or down. Over time
 
 The project is currently in its **repository foundation and architecture/prototype stage**. The repository contains an interactive command-center prototype and an initial HTTP client, but the production monitoring, incident analysis, persistence, and reporting workflows are not yet implemented. The current monitor command is a simulation and its displayed results must not be treated as real measurements.
 
-## Product direction
+## The Autobot team
 
-Optimus Prime will grow through four cooperating capabilities:
+Optimus Prime is the mission coordinator. Specialist Transformers own separate responsibilities and communicate through explicit data contracts.
+
+| Transformer | Responsibility |
+|---|---|
+| **Optimus Prime** | Plans missions, assigns specialists, and consolidates results |
+| **Bumblebee** | HTTP availability and website monitoring |
+| **Jazz** | Browser-based page, rendering, and interaction checks |
+| **Ratchet** | Technical diagnostics and failure classification |
+| **Ironhide** | Security and network-safety checks |
+| **Prowl** | Incident correlation, timelines, and evidence-linked hypotheses |
+| **Wheeljack** | Engineering experiments and isolated integrations |
+
+The Report Engine, Evidence Store, configuration, and notification service are shared platform components, not additional Transformers. A specialist is invoked only when a mission needs its capability. See [Autobot Responsibilities](docs/autobot-responsibilities.md) for boundaries, data contracts, and the proposed package layout.
+
+## Product direction
 
 1. **Website monitoring** — collect HTTP availability, status, latency, redirect, and later TLS observations.
 2. **Browser checks** — use browser automation for checks that require JavaScript rendering or page interaction.
@@ -44,41 +58,39 @@ The incident intelligence layer is deliberately evidence-first:
 ## Planned architecture
 
 ```text
-CLI / Dashboard / API / Scheduler
-              |
-              v
-      Application Layer
-              |
-      +-------+---------+
-      |       |         |
-      v       v         v
- Monitoring Browser  Reporting
-   Engine   Engine    Engine
-      |       |         ^
-      v       v         |
- Network / Browser     |
-   Adapters             |
-      |                 |
-      +------ Observations
+Operator
+   |
+   v
+Optimus Prime (Mission Coordinator)
+   |
+   +------ Bumblebee: HTTP checks
+   +------ Jazz: browser checks
+   +------ Ironhide: security checks
                  |
                  v
-        Incident Intelligence
-        - correlation
-        - timelines
-        - hypotheses
+           Evidence Store
                  |
                  v
-          Evidence Store
+       Ratchet: diagnostics
                  |
                  v
-        Reports / Notifications
+       Prowl: incident analysis
+                 |
+                 v
+      Report Engine / Notifications
+                 |
+                 v
+       Optimus Prime: final result
+
+Wheeljack: isolated engineering and integration work
 ```
 
-The incident layer consumes normalized observations. It should not make HTTP requests itself, own browser sessions, or depend on a particular user interface.
+This is the intended responsibility model, not a claim that these specialists are already implemented. See [ARCHITECTURE.md](ARCHITECTURE.md) for system boundaries.
 
 ## Engineering principles
 
 - Engineering before feature count.
+- Every Transformer has one primary responsibility.
 - Small modules with explicit responsibilities.
 - Deterministic behavior for core monitoring and correlation.
 - Evidence separated from interpretation.
@@ -97,15 +109,14 @@ The repository includes:
 - Foundational mission and Autobot abstractions.
 - Architecture, roadmap, and engineering documentation.
 
-The production monitoring pipeline and incident intelligence engine are **not implemented yet**. The next implementation milestone is a small, testable monitoring observation model, followed by deterministic incident grouping and timeline construction.
+The production monitoring pipeline and incident intelligence engine are **not implemented yet**. The next implementation milestone is a small, testable monitoring observation model, followed by real HTTP checks and evidence persistence. Specialist roles will be implemented incrementally; no empty class roster will be presented as working functionality.
 
 ## Roadmap and design
 
 - [ROADMAP.md](ROADMAP.md) — release milestones.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system boundaries and data flow.
+- [Autobot Responsibilities](docs/autobot-responsibilities.md) — dedicated Transformer roles.
 - [Incident Intelligence design](docs/incident-intelligence.md) — observation, incident, correlation, hypothesis, and testing contracts.
-
-The first implementation milestone remains reliable website monitoring. Incident intelligence will be introduced incrementally after real observations can be collected and stored. It will not be built on simulated data.
 
 ## Security considerations
 
