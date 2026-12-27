@@ -1,8 +1,8 @@
 """Run a resumable batch of website checks through Optimus Prime."""
 
 import argparse
-import csv
 import hashlib
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -11,6 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from src.autobots.bumblebee import Bumblebee
 from src.autobots.ironhide import Ironhide
+from src.autobots.jazz import Jazz
 from src.autobots.optimus import OptimusPrime
 from src.autobots.ratchet import Ratchet
 from src.core import speaker
@@ -21,6 +22,7 @@ from src.models.security_assessment import SecurityAssessment
 from src.shared.target_validation import sanitize_url
 from src.storage import EvidenceStore
 from src.ui.layouts import mission_report, report
+from src.reports.excel import write_batch_report
 
 
 def canonical_target(target: str) -> str:
@@ -89,7 +91,24 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        help="CSV report path (default: optimus-batch-<batch-id>.csv)",
+        help="Excel report path (default: optimus-batch-<batch-id>.xlsx)",
+    )
+    parser.add_argument(
+        "--browser",
+        action="store_true",
+        help="ask Jazz to investigate failed targets in a real browser",
+    )
+    parser.add_argument(
+        "--browser-limit",
+        type=int,
+        default=20,
+        help="maximum failed targets Jazz investigates (default: 20)",
+    )
+    parser.add_argument(
+        "--browser-workers",
+        type=int,
+        default=2,
+        help="parallel Jazz browser sessions (1-5; default: 2)",
     )
     return parser
 
@@ -110,6 +129,12 @@ def execute(arguments: list[str]) -> bool:
         return True
     if options.timeout <= 0:
         speaker.optimus("--timeout must be greater than zero.")
+        return True
+    if options.browser_limit < 1:
+        speaker.optimus("--browser-limit must be at least 1.")
+        return True
+    if not 1 <= options.browser_workers <= 5:
+        speaker.optimus("--browser-workers must be between 1 and 5.")
         return True
     if not options.file.is_file():
         speaker.optimus(f"Target file not found: {options.file}")
@@ -348,43 +373,60 @@ def execute(arguments: list[str]) -> bool:
         "Maximum Attempts": str(options.retries + 1),
     })
 
-    output_path = options.output or Path(f"optimus-batch-{batch_id}.csv")
+    jazz_findings: dict[str, dict[str, str]] = {}
+    if options.browser and failed:
+        browser_targets = failed[: options.browser_limit]
+        speaker.jazz(
+            f"Investigating {len(browser_targets)} failed targets with "
+            f"at most {options.browser_workers} browser sessions."
+        )
+
+        def investigate_one(observation: Observation) -> tuple[str, dict[str, str]]:
+            gate = Ironhide().inspect(observation.target)
+            if not gate.allowed:
+                return observation.id, {
+                    "summary": f"Browser investigation blocked by Ironhide: {gate.rule_id}",
+                    "status": "blocked",
+                    "confidence": "high",
+                    "evidence_ids": "",
+                }
+            try:
+                browser, assessment = Jazz().investigate(observation.target, observation)
+                return observation.id, {
+                    "summary": assessment.summary,
+                    "status": assessment.status,
+                    "confidence": assessment.confidence,
+                    "evidence_ids": ", ".join(assessment.evidence_ids),
+                    "category": assessment.category,
+                    "browser_observation": str(browser.id),
+                }
+            except Exception as exc:
+                return observation.id, {
+                    "summary": f"Jazz could not complete browser inspection: {type(exc).__name__}",
+                    "status": "failed",
+                    "confidence": "low",
+                    "evidence_ids": "",
+                }
+
+        with ThreadPoolExecutor(
+            max_workers=options.browser_workers,
+            thread_name_prefix="jazz-browser",
+        ) as executor:
+            futures = [
+                executor.submit(investigate_one, observation)
+                for observation in browser_targets
+            ]
+            for future in as_completed(futures):
+                observation_id, finding = future.result()
+                jazz_findings[observation_id] = finding
+
+    output_path = options.output or Path(f"optimus-batch-{batch_id}.xlsx")
     try:
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        with output_path.open("w", encoding="utf-8", newline="") as csv_file:
-            writer = csv.DictWriter(
-                csv_file,
-                fieldnames=[
-                    "target",
-                    "outcome",
-                    "status_code",
-                    "error_kind",
-                    "duration_ms",
-                    "attempts",
-                    "retry_errors",
-                    "final_url",
-                    "redirect_location",
-                    "observation_id",
-                ],
-            )
-            writer.writeheader()
-            for observation in results:
-                writer.writerow({
-                    "target": observation.target,
-                    "outcome": observation.outcome,
-                    "status_code": observation.status_code,
-                    "error_kind": observation.error_kind,
-                    "duration_ms": observation.duration_ms,
-                    "attempts": observation.attempts,
-                    "retry_errors": ";".join(observation.retry_errors),
-                    "final_url": observation.final_url,
-                    "redirect_location": observation.redirect_location,
-                    "observation_id": observation.id,
-                })
-        report({"CSV Report": str(output_path)})
-    except OSError:
+        write_batch_report(output_path, results, jazz_findings)
+        report({"Excel Report": str(output_path)})
+    except (OSError, ValueError):
         speaker.optimus(
-            "The batch evidence is saved, but the CSV report could not be written."
+            "The batch evidence is saved, but the Excel report could not be written."
         )
 
     if failures_by_kind:
