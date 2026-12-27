@@ -22,6 +22,11 @@ The Report Engine, Evidence Store, configuration, and notification service are s
 
 The first working mission path is implemented: Optimus Prime routes work to dedicated specialists through the registry.
 
+**Ironhide**
+- Runs the local target-safety policy before an HTTP request is allowed.
+- Blocks unsupported schemes, credentialed URLs, localhost/private/reserved targets, and hostnames resolving to non-public addresses.
+- Reports the policy rule and explicitly warns that this is not production-grade SSRF protection.
+
 **Bumblebee**
 - Performs real HTTP GET checks with a 10-second timeout.
 - Rejects obvious local/private targets and credentialed URLs.
@@ -95,7 +100,7 @@ The initial Prowl correlation capability is deliberately limited. Full incident 
 
 ## Project status
 
-The project is in active foundation development. Optimus Prime delegates HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Browser automation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection, and notifications are still planned.
+The project is in active foundation development. Optimus Prime delegates target safety checks to Ironhide, HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Browser automation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection beyond the initial local gate, and notifications are still planned.
 
 ## Documentation
 
