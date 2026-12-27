@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Mapping
 
 from src.autobots.base import Autobot
+from src.autobots.jazz.browser import PlaywrightBrowserAdapter
 from src.core.mission import Mission
 from src.models.browser_observation import BrowserObservation
 from src.models.observation import Observation
@@ -14,6 +15,24 @@ class Jazz(Autobot):
     """Interpret browser telemetry and produce qualified RCA assessments."""
 
     name = "Jazz"
+
+    def __init__(self, browser_adapter: PlaywrightBrowserAdapter | None = None) -> None:
+        self._browser_adapter = browser_adapter or PlaywrightBrowserAdapter()
+
+    def inspect(self, target: str) -> BrowserObservation:
+        """Collect real browser evidence for one target."""
+
+        return self._browser_adapter.inspect(target)
+
+    def investigate(
+        self,
+        target: str,
+        http: Observation | None = None,
+    ) -> tuple[BrowserObservation, RootCauseAssessment]:
+        """Run a browser inspection and produce its evidence-linked RCA."""
+
+        browser = self.inspect(target)
+        return browser, self.diagnose(browser, http)
 
     def diagnose(
         self,
