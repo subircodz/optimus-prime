@@ -7,6 +7,7 @@ from pathlib import Path
 
 from src.autobots.ironhide import Ironhide
 from src.autobots.jazz import Jazz
+from src.autobots.jazz.browser import PlaywrightBrowserAdapter
 from src.core import speaker
 from src.ui.icons import Icons
 from src.ui.theme import Theme
@@ -30,7 +31,9 @@ def execute(arguments: list[str]) -> bool:
         return True
 
     try:
-        jazz = Jazz()
+        jazz = Jazz(
+            browser_adapter=PlaywrightBrowserAdapter(timeout_ms=options.timeout)
+        )
         browser, assessment = jazz.investigate(options.url)
     except RuntimeError as exc:
         print(f"{Theme.ERROR}{Icons.ERROR} Jazz unavailable: {exc}{Theme.RESET}")
