@@ -10,7 +10,7 @@ Optimus Prime is a modular Python project for website monitoring and evidence-ba
 |---|---|
 | **Optimus Prime** | Mission planning, specialist assignment, result consolidation |
 | **Bumblebee** | HTTP availability and website monitoring |
-| **Jazz** | Browser rendering, navigation, and interaction checks |
+| **Jazz** | Browser investigation and evidence-backed root-cause assessment |
 | **Ratchet** | Deterministic HTTP failure classification and evidence-linked diagnostics |
 | **Ironhide** | Security checks and network-safety policy |
 | **Prowl** | Incident correlation, timelines, and evidence-linked hypotheses |
@@ -110,6 +110,7 @@ The project is in active foundation development. Optimus Prime delegates target 
 - [Roadmap](ROADMAP.md)
 - [Autobot Responsibilities](docs/autobot-responsibilities.md)
 - [Incident Intelligence Design](docs/incident-intelligence.md)
+- [Jazz Browser RCA Design](docs/jazz-rca.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
 
