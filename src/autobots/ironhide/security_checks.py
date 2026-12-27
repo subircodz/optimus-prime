@@ -39,8 +39,10 @@ class Ironhide(Autobot):
         self._jitter = jitter
 
     def _delay(self, attempt: int) -> None:
-        delay = self._backoff_base * (2 ** (attempt - 1))
-        self._sleep(delay + self._jitter(0.0, self._backoff_base))
+        delay = min(5.0, self._backoff_base * (2 ** (attempt - 1)))
+        self._sleep(
+            min(5.0, delay + self._jitter(0.0, self._backoff_base))
+        )
 
     def inspect(self, target: str) -> SecurityAssessment:
         """Assess a target; retry DNS lookup failures but never relax safety rules."""
