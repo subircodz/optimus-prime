@@ -6,6 +6,7 @@ import hashlib
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
+from uuid import uuid4
 from urllib.parse import urlsplit, urlunsplit
 
 from src.autobots.bumblebee import Bumblebee
@@ -155,6 +156,7 @@ def execute(arguments: list[str]) -> bool:
     }
 
     claimed: dict[str, str] = {}
+    claim_tokens: dict[str, str] = {}
     completed: set[str] = set()
     results: list[Observation] = []
     skipped = 0
@@ -175,8 +177,14 @@ def execute(arguments: list[str]) -> bool:
                     skipped += 1
                     continue
 
-                if store.claim_check(key, lease_seconds=claim_lease_seconds):
+                claim_token = uuid4().hex
+                if store.claim_check(
+                    key,
+                    claim_token,
+                    lease_seconds=claim_lease_seconds,
+                ):
                     claimed[key] = target
+                    claim_tokens[key] = claim_token
                 else:
                     existing = store.get_observation_by_idempotency_key(key)
                     if existing is not None:
@@ -293,7 +301,7 @@ def execute(arguments: list[str]) -> bool:
                     if persisted.id != diagnostic.observation_id:
                         diagnostic = ratchet.diagnose(persisted)
                     store.save_diagnostic(diagnostic)
-                    store.complete_check(key, persisted.id)
+                    store.complete_check(key, claim_tokens[key], persisted.id)
                     completed.add(key)
                     results.append(persisted)
 
@@ -307,7 +315,7 @@ def execute(arguments: list[str]) -> bool:
             with EvidenceStore() as cleanup_store:
                 for key in claimed:
                     if key not in completed:
-                        cleanup_store.release_check(key)
+                        cleanup_store.release_check(key, claim_tokens[key])
         except Exception:
             pass
         # Do not leak exception messages, which can contain URLs or request data.
