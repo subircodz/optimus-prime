@@ -1,40 +1,56 @@
-"""Run and persist a real HTTP availability mission."""
+"""Run a monitoring mission coordinated by Optimus Prime."""
 
 import sqlite3
 
 from src.autobots.bumblebee import Bumblebee
 from src.autobots.optimus import OptimusPrime
+from src.autobots.ratchet import Ratchet
 from src.core import speaker
 from src.core.mission import Mission
 from src.core.registry import AutobotRegistry
+from src.models.diagnostic import Diagnostic
 from src.models.observation import Observation
 from src.storage import EvidenceStore
 from src.ui.layouts import mission_report, report
 
 
 def execute(arguments: list[str]) -> bool:
-    """Assign one website availability mission to Bumblebee."""
+    """Assign HTTP monitoring to Bumblebee and diagnosis to Ratchet."""
 
     if not arguments:
         speaker.optimus("Commander, please specify a website URL to monitor.")
         return True
 
     target = arguments[0]
-    speaker.optimus("I'll coordinate this mission and assign the right specialist.")
+    speaker.optimus("I'll coordinate this mission and assign the right specialists.")
     speaker.bumblebee("On it, Commander. I'll check the target and report facts.")
 
     with Bumblebee() as bumblebee:
-        registry = AutobotRegistry([bumblebee])
+        ratchet = Ratchet()
+        registry = AutobotRegistry([bumblebee, ratchet])
         optimus = OptimusPrime(registry)
-        mission = Mission(
+
+        monitoring_mission = Mission(
             name="Website availability",
             assigned_to="Bumblebee",
             target=target,
         )
-        completed_mission = optimus.execute(mission)
+        completed_mission = optimus.execute(monitoring_mission)
 
-    result = completed_mission.result
-    observation = Observation.from_dict(result)
+        observation = Observation.from_dict(completed_mission.result)
+
+        speaker.ratchet("I'll classify the result using the recorded evidence.")
+        diagnostic_mission = Mission(
+            name="Technical diagnosis",
+            assigned_to="Ratchet",
+            target=target,
+            result={"observation": observation.to_dict()},
+        )
+        diagnosed_mission = optimus.execute(diagnostic_mission)
+
+    diagnostic = Diagnostic.from_dict(
+        diagnosed_mission.result["diagnostic"]
+    )
 
     try:
         with EvidenceStore() as evidence_store:
@@ -52,11 +68,11 @@ def execute(arguments: list[str]) -> bool:
             "The HTTP check finished, but I couldn't save its evidence locally."
         )
 
-    mission_report("Bumblebee HTTP Availability Report")
+    mission_report("Optimus Prime Monitoring Report")
     report({
         "Target": observation.target,
-        "Mission": completed_mission.status,
-        "Result": (
+        "Monitoring": completed_mission.status,
+        "HTTP Result": (
             "Responding" if observation.outcome == "success" else "Failed"
         ),
         "HTTP Status": (
@@ -71,12 +87,13 @@ def execute(arguments: list[str]) -> bool:
         ),
         "Final URL": observation.final_url or "Unavailable",
         "Redirect": observation.redirect_location or "None",
-        "Error": observation.error_kind or "None",
+        "Ratchet Diagnosis": diagnostic.summary,
+        "Severity": diagnostic.severity.upper(),
         "Evidence Saved": "Yes" if saved else "No",
         "Recent Checks": str(recent_count),
     })
 
     speaker.optimus(
-        "Bumblebee has completed his assignment. Mission results are ready."
+        "The specialists have completed their assignments. Results are ready."
     )
     return True
