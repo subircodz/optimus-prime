@@ -1,6 +1,6 @@
 # Autobot Responsibilities
 
-> Status: Responsibility model; Optimus Prime, Bumblebee, and Ratchet have initial implementations
+> Status: Responsibility model; Optimus Prime, Bumblebee, Ratchet, and Prowl have initial implementations
 > Scope: Initial specialist roster for Optimus Prime
 
 ## Core rule
@@ -152,7 +152,7 @@ Bumblebee's `monitor.py` now contains the first working specialist implementatio
 3. Implement the Evidence Store and Report Engine.
 4. Implement Jazz's browser checks using a separate browser adapter.
 5. Implement Ratchet's deterministic diagnostic classification.
-6. Implement Prowl's deterministic incident grouping and timelines.
+6. [x] Implement Prowl's initial deterministic candidate grouping and timelines.
 7. Implement Ironhide's security checks before exposing arbitrary target monitoring.
 8. Add Wheeljack's integration workflow when a concrete adapter/integration requires it.
 9. Keep Optimus focused on orchestration and consolidated reporting throughout.
