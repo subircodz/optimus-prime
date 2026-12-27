@@ -43,7 +43,7 @@ class Ratchet(Autobot):
                 summary=summary,
             )
 
-        if observation.error_kind == "invalid_target":
+        if observation.error_kind in {"invalid_target", "invalid_url"}:
             rule_id = "POLICY-TARGET-001"
             category = "target_rejected"
             severity = "warning"
@@ -98,7 +98,7 @@ class Ratchet(Autobot):
                     "This check cannot determine whether the response is "
                     "expected for the application."
                 )
-        elif observation.error_kind in {"pool_timeout", "request_error"}:
+        elif observation.error_kind in {"pool_timeout", "request_error", "httpx_error"}:
             rule_id = "HTTP-TRANSPORT-001"
             category = "transport_error"
             severity = "error"
