@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.300] - Release candidate
+
+### Added
+- Live Jazz browser investigation through an optional Playwright adapter with per-request URL policy checks.
+- Coloured Autobot team roster command with explicit implementation status and separated responsibilities.
+- Styled Excel batch report with summary and failed-websites worksheets, retry evidence, Ratchet reasons, and optional Jazz RCA.
+- Security policy, Code of Conduct, and public plus malformed test target fixtures.
+
+### Changed
+- Set package and command-center version to 1.300.
+- Replaced default CSV batch output with an Excel workbook.
+
+
 ## [Unreleased]
 
 ### Added
