@@ -139,6 +139,9 @@ def execute(arguments: list[str]) -> bool:
     if not 1 <= options.browser_workers <= 5:
         speaker.optimus("--browser-workers must be between 1 and 5.")
         return True
+    if options.output is not None and options.output.suffix.casefold() != ".xlsx":
+        speaker.optimus("--output must use the .xlsx extension.")
+        return True
     if not options.file.is_file():
         speaker.optimus(f"Target file not found: {options.file}")
         return True
@@ -432,7 +435,10 @@ def execute(arguments: list[str]) -> bool:
                 }
             except Exception as exc:
                 return observation.id, {
-                    "summary": f"Jazz could not complete browser inspection: {type(exc).__name__}",
+                    "summary": (
+                        str(exc) if isinstance(exc, RuntimeError)
+                        else f"Jazz could not complete browser inspection: {type(exc).__name__}"
+                    ),
                     "status": "failed",
                     "confidence": "low",
                     "evidence_ids": "",
