@@ -179,6 +179,9 @@ class Bumblebee(Autobot):
                     attempts=attempt,
                     retry_errors=tuple(retry_errors),
                 )
+            except httpx.InvalidURL:
+                final_error = "invalid_url"
+                break
             except TargetResolutionError:
                 final_error = "dns_error"
                 if attempt < self._max_attempts:
@@ -197,9 +200,6 @@ class Bumblebee(Autobot):
                     attempts=attempt,
                     retry_errors=tuple(retry_errors),
                 )
-            except httpx.InvalidURL:
-                final_error = "invalid_url"
-                break
             except httpx.RequestError as exc:
                 final_error, retryable = self._exception_category(exc)
                 if retryable and attempt < self._max_attempts:
