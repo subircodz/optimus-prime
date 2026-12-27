@@ -5,6 +5,7 @@ import pytest
 from src.autobots.ironhide import Ironhide
 from src.core.mission import Mission
 from src.models.security_assessment import SecurityAssessment
+from src.shared.target_validation import TargetResolutionError
 
 
 def test_ironhide_approves_target_after_policy_passes():
@@ -57,3 +58,42 @@ def test_security_assessment_requires_timezone_aware_timestamp():
             summary="Allowed",
             checked_at=datetime(2026, 1, 1),
         )
+
+
+def test_ironhide_retries_dns_resolution_then_allows_target():
+    attempts = []
+    delays = []
+
+    def validator(_):
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise TargetResolutionError("temporary DNS failure")
+
+    assessment = Ironhide(
+        target_validator=validator,
+        max_attempts=3,
+        sleep=delays.append,
+        jitter=lambda low, high: 0,
+    ).inspect("https://example.com")
+
+    assert assessment.allowed is True
+    assert assessment.attempts == 3
+    assert assessment.retry_errors == ("dns_error", "dns_error")
+    assert len(delays) == 2
+
+
+def test_ironhide_blocks_target_after_dns_retries_are_exhausted():
+    assessment = Ironhide(
+        target_validator=lambda _: (_ for _ in ()).throw(
+            TargetResolutionError("temporary DNS failure")
+        ),
+        max_attempts=3,
+        sleep=lambda _: None,
+        jitter=lambda low, high: 0,
+    ).inspect("https://example.com")
+
+    assert assessment.allowed is False
+    assert assessment.rule_id == "TARGET-DNS-001"
+    assert assessment.attempts == 3
+    assert assessment.retry_errors == ("dns_error", "dns_error")
+    assert "No HTTP request was made" in assessment.summary
