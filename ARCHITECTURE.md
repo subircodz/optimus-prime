@@ -7,49 +7,71 @@
 
 This document defines the system boundaries and intended evolution of Optimus Prime. It is an architectural direction, not a claim that every component already exists.
 
-Optimus Prime is a website monitoring and operational intelligence platform. Its core responsibility is to collect reliable observations about configured websites and help operators investigate related failures without confusing correlation with causation.
+Optimus Prime is a website monitoring and operational intelligence platform. Optimus coordinates missions; specialist Autobots perform bounded tasks; shared engines and infrastructure handle reusable technical capabilities.
 
 ## Architectural principles
 
-- Single responsibility, high cohesion, and loose coupling.
+- One primary responsibility per Transformer.
 - Deterministic monitoring and analysis at the core.
-- Explicit data contracts between components.
+- Explicit, typed data contracts between components.
 - Evidence separated from interpretation.
+- Specialists do not call one another directly.
 - Composition over unnecessary inheritance.
 - Testability and safe defaults by design.
 - AI is optional and must not be a source of fabricated monitoring facts.
+
+## Autobot responsibility model
+
+| Transformer | Owns | Does not own |
+|---|---|---|
+| Optimus Prime | Mission planning, specialist assignment, result consolidation | Low-level monitoring or browser operations |
+| Bumblebee | HTTP availability and monitoring observations | Browser automation or incident correlation |
+| Jazz | Browser rendering, page behavior, and interaction checks | HTTP monitoring or root-cause decisions |
+| Ratchet | Technical diagnostics and failure classification | System remediation or unsupported root-cause claims |
+| Ironhide | Security checks and network-safety policy enforcement | Exploitation or unapproved remediation |
+| Prowl | Deterministic event correlation, incident lifecycle, evidence timelines, hypotheses | Network requests or browser checks |
+| Wheeljack | Isolated engineering experiments and integrations | Production mission orchestration |
+
+These are distinct responsibilities, not a requirement to invoke every Autobot for every request. A simple availability check may need Bumblebee only. A browser journey needs Jazz. Prowl is useful only after there are observations to correlate.
+
+The Report Engine, Evidence Store, configuration, notification service, and transport adapters are shared platform components, not Transformers. Full role definitions and the proposed package layout are in [docs/autobot-responsibilities.md](docs/autobot-responsibilities.md).
 
 ## High-level architecture
 
 ```text
                          Operator
                             |
-               CLI / Dashboard / REST API
-                            |
-                    Application Layer
-                            |
-          +-----------------+------------------+
-          |                 |                  |
-          v                 v                  v
-    Monitoring Engine  Browser Engine     Report Engine
-          |                 |                  ^
-          v                 v                  |
-     HTTP Adapter      Browser Adapter          |
-          |                 |                  |
-          +-------- Normalized Observations ---+
-                            |
                             v
-                 Incident Intelligence
-                 - event correlation
-                 - incident lifecycle
-                 - evidence timeline
-                 - investigation hypotheses
+                  Optimus Prime
+                 Mission Coordinator
+                            |
+              +-------------+-------------+
+              |             |             |
+              v             v             v
+          Bumblebee       Jazz         Ironhide
+          HTTP checks   Browser checks  Security
+              |             |             |
+              +-------------+-------------+
                             |
                             v
                       Evidence Store
                             |
                             v
-                 Reports / Notifications
+                         Ratchet
+                      Diagnostics
+                            |
+                            v
+                          Prowl
+                 Incident Intelligence
+                            |
+                            v
+                 Report Engine / Alerts
+                            |
+                            v
+                    Optimus Prime
+                 Consolidated result
+
+       Wheeljack: isolated adapter/integration engineering
 ```
 
 ## Layer responsibilities
@@ -58,11 +80,13 @@ Optimus Prime is a website monitoring and operational intelligence platform. Its
 
 CLI, dashboard, REST API, and scheduled execution are entry points. They validate user input and pass application requests to the application layer. They do not contain monitoring or incident-analysis logic.
 
-### Application layer
+### Optimus Prime and application layer
 
-Coordinates workflows, selects configured checks, invokes engines, persists results, and handles error propagation. It should orchestrate components rather than reimplement their business rules.
+Optimus plans and coordinates a mission. The application layer validates the request, selects the required specialists, supplies dependencies, persists outputs, and handles errors. Optimus should not duplicate the specialists' domain logic.
 
-### Monitoring engine
+The existing `MissionDispatcher` maps CLI commands to command handlers. It is not the Autobot registry or the mission coordinator. Keep command routing distinct from specialist assignment.
+
+### Bumblebee: HTTP monitoring
 
 Collects website-level observations such as:
 
@@ -72,39 +96,51 @@ Collects website-level observations such as:
 - Selected response metadata.
 - Later: TLS certificate and domain observations.
 
-The engine produces normalized observations. It does not decide why a failure occurred.
+Bumblebee produces normalized observations. It does not decide why a failure occurred.
 
-### Browser engine
+### Jazz: browser checks
 
-Performs checks that require browser behavior, including JavaScript-rendered content, screenshots, and user-visible page checks. Browser observations use the same normalized event contract where practical.
+Performs checks requiring browser behavior, including JavaScript-rendered content, screenshots, navigation, and user-visible page interactions. Jazz uses a browser adapter and emits normalized observations. It does not replace Bumblebee's HTTP-level checks.
 
-### Incident intelligence
+### Ratchet: diagnostics
 
-Consumes stored observations and applies deterministic, explainable rules to:
+Consumes observations and produces structured technical classifications, such as timeout, DNS resolution failure, TLS validation error, HTTP server error, or browser navigation failure. Diagnostic interpretations must link to their source observations and preserve uncertainty.
+
+### Ironhide: security and safety
+
+Owns security-oriented checks and enforcement of network safety policy. This includes target validation, safe redirect handling, TLS metadata checks, and protections against SSRF. Ironhide must not exploit targets or perform remediation.
+
+### Prowl: incident intelligence
+
+Consumes persisted observations and diagnostic findings and applies deterministic, explainable rules to:
 
 1. Group related failures into candidate incidents.
 2. Track incident state and affected targets/checks.
-3. Construct a timestamped evidence timeline.
+3. Construct timestamped evidence timelines.
 4. Identify patterns such as repeated timeouts or simultaneous failures across configured targets.
 5. Generate investigation hypotheses with explicit supporting and contradicting evidence.
 
-This component must distinguish three concepts:
+Prowl must distinguish:
 
 - **Observation:** a directly recorded measurement or event.
 - **Correlation:** a detected relationship between observations.
 - **Hypothesis:** a possible explanation that remains unconfirmed.
 
-A shared timestamp or simultaneous outage is not, by itself, proof of a common root cause. If the collected data is insufficient, the result must say that the cause is unknown.
+A shared timestamp or simultaneous outage is not, by itself, proof of a common root cause. If evidence is insufficient, the cause remains unknown. Prowl does not make network requests, own browser sessions, or execute remediation.
 
-Incident intelligence must not make network requests, modify monitored systems, or execute remediation. Those responsibilities, if ever introduced, require separate permissions, audit trails, and explicit operator approval.
+### Wheeljack: engineering and integrations
 
-### Report engine
+Owns isolated engineering experiments and integration prototypes. Work is developed behind documented interfaces and reviewed before becoming part of production workflows. Wheeljack is not invoked in routine monitoring missions.
 
-Formats observations and incident records for console, JSON, CSV, HTML, and later other export formats. Reports must preserve timestamps, source observations, and uncertainty labels.
+### Shared platform components
 
-### Infrastructure
+- **Evidence Store:** persists observations, diagnostics, and incident records.
+- **Report Engine:** formats validated records for console, JSON, CSV, HTML, and later other export formats.
+- **Configuration and Policy:** owns targets, schedules, thresholds, and security rules.
+- **Notification Service:** delivers configured alerts with deduplication and rate limits.
+- **Transport adapters:** provide HTTP and browser capabilities to the appropriate specialist.
 
-Provides configuration, logging, persistence, clock/time handling, and notification adapters. Sensitive headers, tokens, cookies, and response bodies must be redacted or excluded by default.
+These components should be injected into specialists rather than recreated independently inside each Autobot.
 
 ## Core data contracts
 
@@ -125,6 +161,16 @@ An observation should include:
 
 Store only the minimum response data required for monitoring. Do not persist secrets or full response bodies by default.
 
+### Diagnostic
+
+A diagnostic should include:
+
+- Unique identifier and source observation identifiers.
+- A stable error/failure category.
+- Explanation of the classification rule.
+- Relevant supporting metadata.
+- Explicit uncertainty where classification is incomplete.
+
 ### Incident
 
 An incident should include:
@@ -133,7 +179,7 @@ An incident should include:
 - Lifecycle state (for example: open, ongoing, resolved).
 - First-seen and last-seen timestamps.
 - Affected targets/checks.
-- Linked observation identifiers.
+- Linked observation and diagnostic identifiers.
 - A concise summary derived from evidence.
 
 ### Hypothesis
@@ -141,37 +187,41 @@ An incident should include:
 A hypothesis should include:
 
 - A plain-language possible explanation.
-- Supporting observation identifiers.
-- Contradicting observation identifiers, if any.
+- Supporting observation/diagnostic identifiers.
+- Contradicting evidence identifiers, if any.
 - Confidence label or score with documented meaning.
 - Explicit status such as unverified.
 
-A hypothesis is not a root-cause declaration. Only independent, sufficiently strong evidence can justify stronger language.
+A hypothesis is not a root-cause declaration. A specialist must never imply stronger certainty than the evidence supports.
 
 ## Data flow
 
 ```text
-Configured Check
+Mission Request
       |
       v
-Monitoring / Browser Engine
+Optimus plans specialist tasks
       |
-      v
-Normalized Observation
-      |
-      v
-Validation and Persistence
-      |
-      +---------------------> Observation Report
-      |
-      v
-Incident Correlation
-      |
-      v
-Incident + Timeline + Hypotheses
-      |
-      v
-Investigation Report
+      +----> Bumblebee / Jazz / Ironhide
+      |                 |
+      |                 v
+      |           Observations
+      |                 |
+      |                 v
+      |             Evidence Store
+      |                 |
+      |                 v
+      |              Ratchet
+      |                 |
+      |                 v
+      |               Prowl
+      |                 |
+      +-----------------+
+                        v
+                 Report Engine
+                        |
+                        v
+                Optimus consolidates
 ```
 
 ## Network safety
@@ -195,16 +245,18 @@ The repository currently contains an initial synchronous adapter based on `reque
 
 ## Testing strategy
 
-- Unit-test data models and deterministic correlation rules.
+- Unit-test each specialist independently with controlled input/output fixtures.
+- Test the mission coordinator with stub specialists.
+- Test data models and deterministic correlation rules.
 - Use controlled fixtures for timeout, HTTP error, redirect, and recovery sequences.
 - Test incident opening, continued activity, resolution, and duplicate suppression.
-- Verify that hypotheses cite their evidence and never become confirmed root causes automatically.
+- Verify every diagnostic/hypothesis cites its source evidence.
 - Test URL validation and redirect safety.
 - Keep network-dependent tests separate from deterministic unit tests.
 
 ## Current implementation boundary
 
-The repository currently has a command-center prototype, a simulated monitor command, a basic `requests` HTTP adapter, and foundational mission abstractions. The full monitoring pipeline, persistent observation store, browser engine, incident intelligence, and production reporting are not yet implemented.
+The repository currently has a command-center prototype, a simulated monitor command, a basic `requests` HTTP adapter, and foundational mission abstractions. The current Bumblebee monitor/report/validator modules and intelligence modules are empty placeholders. The specialist roster above is a design proposal, not implemented functionality. The full monitoring pipeline, persistent observation store, browser engine, incident intelligence, and production reporting are not yet implemented.
 
 ## Guiding principle
 
