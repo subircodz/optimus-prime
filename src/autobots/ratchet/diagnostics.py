@@ -29,12 +29,18 @@ class Ratchet(Autobot):
                         "follow it, so the destination was not checked."
                     ),
                 )
+            summary = "The HTTP check completed without a recorded failure."
+            if observation.attempts > 1:
+                summary += (
+                    f" It succeeded on attempt {observation.attempts} after: "
+                    f"{', '.join(observation.retry_errors)}."
+                )
             return Diagnostic(
                 observation_id=observation.id,
                 rule_id="HTTP-HEALTHY-001",
                 category="http_healthy",
                 severity="info",
-                summary="The HTTP check completed without a recorded failure.",
+                summary=summary,
             )
 
         if observation.error_kind == "invalid_target":
