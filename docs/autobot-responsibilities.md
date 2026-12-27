@@ -142,7 +142,7 @@ src/
     incident.py
 ```
 
-Bumblebee's `monitor.py` now contains the first working specialist implementation. Shared target validation lives in `src/shared/target_validation.py`, outside the Autobot, because it is a reusable policy helper. The `report.py` and `validator.py` files under Bumblebee remain placeholders; report formatting belongs in the Report Engine and validation policy must not be duplicated inside Bumblebee.
+Bumblebee's `monitor.py` now contains the first working specialist implementation, including HTTPX pooling, bounded concurrent missions, transient retry handling and retry evidence. Optimus Prime provides bounded batch delegation. The Evidence Store uses owner-token claims and unique idempotency keys so repeated or overlapping logical batches do not duplicate completed results. Shared target validation lives in `src/shared/target_validation.py`, outside the Autobot, because it is a reusable policy helper. The `report.py` and `validator.py` files under Bumblebee remain placeholders; report formatting belongs in the Report Engine and validation policy must not be duplicated inside Bumblebee.
 
 ## Implementation order
 
