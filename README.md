@@ -1,132 +1,90 @@
 # 🤖 Optimus Prime
 
 > **Website Monitoring & Operational Intelligence Platform**
->
-> *"Freedom is the right of all websites to remain available."*
 
-<p align="center">
-    <img src="https://img.shields.io/badge/Status-Architecture%20%26%20Prototype-blue" alt="Status">
-    <img src="https://img.shields.io/badge/Version-v0.1.0-orange" alt="Version">
-    <img src="https://img.shields.io/badge/Platform-Python%203.11%2B-blue" alt="Platform">
-</p>
-
-<p align="center">
-    <img src="assets/banners/optimus.png" alt="Optimus Prime">
-</p>
-
----
-
-## Overview
-
-**Optimus Prime** is a long-term Python engineering project evolving into a modular website monitoring and operational intelligence platform.
-
-It is designed to do more than report whether a website is up or down. Over time, it will collect trustworthy monitoring observations, identify related failures, build incident timelines, and help an operator investigate what the available evidence does and does not establish.
-
-The project is currently in its **repository foundation and architecture/prototype stage**. The repository contains an interactive command-center prototype and an initial HTTP client, but the production monitoring, incident analysis, persistence, and reporting workflows are not yet implemented. The current monitor command is a simulation and its displayed results must not be treated as real measurements.
+Optimus Prime is a modular Python project for website monitoring and evidence-based operational investigation. Optimus coordinates missions; specialist Autobots own separate responsibilities.
 
 ## The Autobot team
 
-Optimus Prime is the mission coordinator. Specialist Transformers own separate responsibilities and communicate through explicit data contracts.
-
 | Transformer | Responsibility |
 |---|---|
-| **Optimus Prime** | Plans missions, assigns specialists, and consolidates results |
+| **Optimus Prime** | Mission planning, specialist assignment, result consolidation |
 | **Bumblebee** | HTTP availability and website monitoring |
-| **Jazz** | Browser-based page, rendering, and interaction checks |
+| **Jazz** | Browser rendering, navigation, and interaction checks |
 | **Ratchet** | Technical diagnostics and failure classification |
-| **Ironhide** | Security and network-safety checks |
+| **Ironhide** | Security checks and network-safety policy |
 | **Prowl** | Incident correlation, timelines, and evidence-linked hypotheses |
 | **Wheeljack** | Engineering experiments and isolated integrations |
 
-The Report Engine, Evidence Store, configuration, and notification service are shared platform components, not additional Transformers. A specialist is invoked only when a mission needs its capability. See [Autobot Responsibilities](docs/autobot-responsibilities.md) for boundaries, data contracts, and the proposed package layout.
+The Report Engine, Evidence Store, configuration, and notification service are shared platform components, not Transformers. See [Autobot Responsibilities](docs/autobot-responsibilities.md).
+
+## What works now
+
+The first real Bumblebee capability is implemented:
+
+- Validates HTTP(S) target URLs and rejects localhost, private/reserved IPs, credentialed URLs, and hostnames that resolve to non-public addresses.
+- Makes one real HTTP GET request with a 10-second timeout.
+- Does not automatically follow redirects.
+- Records status code, measured duration, final URL, redirect location, and a structured error category.
+- Treats HTTP 4xx/5xx responses as failed checks.
+- Does not store response bodies or exception text.
+- Includes unit tests for the observation model, Bumblebee outcomes, and target validation.
+
+Run a check from the command center:
+
+```bash
+python main.py
+```
+
+Then enter:
+
+```text
+monitor https://example.com
+```
+
+Install dependencies:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+Run tests:
+
+```bash
+python -m pytest
+```
+
+## Important security limitation
+
+The current target validation is defence in depth for a local CLI prototype, **not a complete SSRF boundary**. DNS is checked before the request, but the HTTP client resolves the hostname again when connecting. DNS rebinding and proxy/environment behavior are not fully controlled. Redirects are disabled to avoid silently following a redirect to an unvalidated destination.
+
+Do not expose this prototype as a public, multi-user URL-fetching service. A production service needs connection-time IP pinning or an equivalent hardened transport, redirect-by-redirect validation, egress controls, authentication, rate limits, and audit logging.
 
 ## Product direction
 
-1. **Website monitoring** — collect HTTP availability, status, latency, redirect, and later TLS observations.
-2. **Browser checks** — use browser automation for checks that require JavaScript rendering or page interaction.
-3. **Incident intelligence** — correlate observations over time, identify affected checks, build evidence-based timelines, and present investigation leads.
-4. **Reporting** — turn verified observations and incident records into readable console and exportable reports.
+1. **Bumblebee:** reliable HTTP monitoring and normalized observations.
+2. **Evidence Store:** persistence and history.
+3. **Jazz:** browser-based checks through a separate browser adapter.
+4. **Ratchet:** deterministic technical diagnostics.
+5. **Prowl:** incident lifecycle, correlation, and evidence timelines.
+6. **Ironhide:** stronger security policy and security-oriented checks.
+7. **Wheeljack:** integrations and engineering experiments.
+8. **Optimus Prime:** mission orchestration and consolidated reports.
 
-The incident intelligence layer is deliberately evidence-first:
+Incident intelligence will only be implemented after reliable observations can be collected and persisted. Correlation will never be presented as proof of root cause.
 
-- An observation is a recorded measurement, not an explanation.
-- A correlation is a relationship inferred from observations, not proof of causation.
-- A hypothesis is a possible explanation and must be labelled with its supporting and contradicting evidence.
-- An unknown cause stays unknown. The software must not manufacture certainty.
-- AI-assisted summaries may be added later as an optional interface over collected evidence. They will not replace deterministic checks or silently execute remediation.
+## Project status
 
-## Planned architecture
+The project is in active foundation development. The command center and Bumblebee's first real HTTP check are implemented. Browser automation, persistent storage, incident analysis, production-grade SSRF protection, and notifications are still planned.
 
-```text
-Operator
-   |
-   v
-Optimus Prime (Mission Coordinator)
-   |
-   +------ Bumblebee: HTTP checks
-   +------ Jazz: browser checks
-   +------ Ironhide: security checks
-                 |
-                 v
-           Evidence Store
-                 |
-                 v
-       Ratchet: diagnostics
-                 |
-                 v
-       Prowl: incident analysis
-                 |
-                 v
-      Report Engine / Notifications
-                 |
-                 v
-       Optimus Prime: final result
+## Documentation
 
-Wheeljack: isolated engineering and integration work
-```
-
-This is the intended responsibility model, not a claim that these specialists are already implemented. See [ARCHITECTURE.md](ARCHITECTURE.md) for system boundaries.
-
-## Engineering principles
-
-- Engineering before feature count.
-- Every Transformer has one primary responsibility.
-- Small modules with explicit responsibilities.
-- Deterministic behavior for core monitoring and correlation.
-- Evidence separated from interpretation.
-- Tests for success, failure, and edge cases.
-- Configuration instead of hardcoded runtime behavior.
-- Safe defaults for network access and data handling.
-- Documentation updated alongside implementation.
-
-## Current repository state
-
-The repository includes:
-
-- A command-center UI prototype.
-- A simulated monitor command (not a real monitoring result).
-- An initial synchronous HTTP adapter using `requests`.
-- Foundational mission and Autobot abstractions.
-- Architecture, roadmap, and engineering documentation.
-
-The production monitoring pipeline and incident intelligence engine are **not implemented yet**. The next implementation milestone is a small, testable monitoring observation model, followed by real HTTP checks and evidence persistence. Specialist roles will be implemented incrementally; no empty class roster will be presented as working functionality.
-
-## Roadmap and design
-
-- [ROADMAP.md](ROADMAP.md) — release milestones.
-- [ARCHITECTURE.md](ARCHITECTURE.md) — system boundaries and data flow.
-- [Autobot Responsibilities](docs/autobot-responsibilities.md) — dedicated Transformer roles.
-- [Incident Intelligence design](docs/incident-intelligence.md) — observation, incident, correlation, hypothesis, and testing contracts.
-
-## Security considerations
-
-A monitoring service makes outbound network requests on behalf of its operator. Before exposing monitoring to untrusted users or accepting arbitrary targets, the implementation must defend against server-side request forgery (SSRF), including loopback/private/link-local destinations, unsafe redirects, and DNS resolution changes. Credentials and sensitive response data must not be written to logs or reports by default.
-
-## Development
-
-Python 3.11 or newer is the intended baseline. Dependency installation and executable workflows will be documented as the implementation becomes runnable.
-
-The current repository is under private development. See [CONTRIBUTING.md](CONTRIBUTING.md) for project conventions.
+- [Architecture](ARCHITECTURE.md)
+- [Roadmap](ROADMAP.md)
+- [Autobot Responsibilities](docs/autobot-responsibilities.md)
+- [Incident Intelligence Design](docs/incident-intelligence.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
 
 ## License
 
@@ -135,5 +93,3 @@ MIT. See [LICENSE](LICENSE).
 ## Author
 
 **Subir Sutradhar**
-
-Built as a long-term Python engineering project focused on maintainable software, practical monitoring, and evidence-based operational investigation.
