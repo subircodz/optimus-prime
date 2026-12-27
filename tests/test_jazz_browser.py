@@ -29,7 +29,7 @@ def test_jazz_investigate_uses_browser_adapter_and_returns_rca():
 
     assert observed is browser
     assert adapter.targets == ["https://example.com"]
-    assert assessment.category == "navigation_failure"
+    assert assessment.category == "navigation_timeout"
     assert assessment.status == "unknown"
 
 
