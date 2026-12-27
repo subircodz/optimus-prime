@@ -1,6 +1,8 @@
 from datetime import timezone
+from threading import Lock
+from time import sleep
 
-import requests
+import httpx
 
 from src.autobots.bumblebee.monitor import Bumblebee
 from src.core.mission import Mission
@@ -11,7 +13,8 @@ class FakeResponse:
     url = "https://example.com/"
     headers = {}
 
-    def __init__(self):
+    def __init__(self, status_code=200):
+        self.status_code = status_code
         self.closed = False
 
     def close(self):
@@ -19,20 +22,46 @@ class FakeResponse:
 
 
 class FakeClient:
-    def __init__(self, response=None, error=None):
+    def __init__(self, response=None, error=None, errors=None, responses=None):
         self.response = response or FakeResponse()
         self.error = error
+        self.errors = list(errors or [])
+        self.responses = list(responses or [])
         self.calls = []
         self.closed = False
+        self.active = 0
+        self.max_active = 0
+        self.lock = Lock()
 
     def get(self, url, **kwargs):
-        self.calls.append((url, kwargs))
-        if self.error:
-            raise self.error
-        return self.response
+        with self.lock:
+            self.calls.append((url, kwargs))
+            self.active += 1
+            self.max_active = max(self.max_active, self.active)
+        try:
+            sleep(0.005)
+            if self.errors:
+                error = self.errors.pop(0)
+                if error is not None:
+                    raise error
+            elif self.error:
+                raise self.error
+            if self.responses:
+                return self.responses.pop(0)
+            return self.response
+        finally:
+            with self.lock:
+                self.active -= 1
 
     def close(self):
         self.closed = True
+
+
+def connect_error():
+    return httpx.ConnectError(
+        "connection failed",
+        request=httpx.Request("GET", "https://example.com"),
+    )
 
 
 def test_bumblebee_records_success_and_does_not_follow_redirects():
@@ -49,31 +78,96 @@ def test_bumblebee_records_success_and_does_not_follow_redirects():
     assert client.response.closed is True
 
 
-def test_bumblebee_records_http_error():
-    response = FakeResponse()
-    response.status_code = 503
+def test_bumblebee_retries_retryable_http_status_then_succeeds():
+    client = FakeClient(
+        responses=[FakeResponse(503), FakeResponse(200)]
+    )
     bee = Bumblebee(
-        client=FakeClient(response=response),
+        client=client,
         target_validator=lambda _: None,
+        sleep=lambda _: None,
+        jitter=lambda low, high: 0,
+    )
+
+    result = bee.monitor("https://example.com")
+
+    assert result.outcome == "success"
+    assert result.status_code == 200
+    assert result.attempts == 2
+    assert result.retry_errors == ("http_503",)
+    assert len(client.calls) == 2
+
+
+def test_bumblebee_retries_connect_error_then_succeeds():
+    client = FakeClient(
+        errors=[connect_error(), connect_error(), None]
+    )
+    bee = Bumblebee(
+        client=client,
+        target_validator=lambda _: None,
+        sleep=lambda _: None,
+        jitter=lambda low, high: 0,
+    )
+
+    result = bee.monitor("https://example.com")
+
+    assert result.outcome == "success"
+    assert result.attempts == 3
+    assert result.retry_errors == ("connect_error", "connect_error")
+
+
+def test_bumblebee_reports_final_connect_error_after_retry_exhaustion():
+    client = FakeClient(errors=[connect_error(), connect_error(), connect_error()])
+    bee = Bumblebee(
+        client=client,
+        target_validator=lambda _: None,
+        max_attempts=3,
+        sleep=lambda _: None,
+        jitter=lambda low, high: 0,
+    )
+
+    result = bee.monitor("https://example.com")
+
+    assert result.outcome == "failure"
+    assert result.error_kind == "connect_error"
+    assert result.attempts == 3
+    assert result.retry_errors == ("connect_error", "connect_error")
+    assert len(client.calls) == 3
+
+
+def test_bumblebee_does_not_retry_non_retryable_http_404():
+    client = FakeClient(response=FakeResponse(404))
+    bee = Bumblebee(
+        client=client,
+        target_validator=lambda _: None,
+        sleep=lambda _: None,
     )
 
     result = bee.monitor("https://example.com")
 
     assert result.outcome == "failure"
     assert result.error_kind == "http_error"
-    assert result.status_code == 503
+    assert result.status_code == 404
+    assert result.attempts == 1
+    assert len(client.calls) == 1
 
 
 def test_bumblebee_records_timeout_without_leaking_exception_text():
+    error = httpx.ConnectTimeout(
+        "sensitive detail",
+        request=httpx.Request("GET", "https://example.com"),
+    )
     bee = Bumblebee(
-        client=FakeClient(error=requests.Timeout("sensitive detail")),
+        client=FakeClient(error=error),
         target_validator=lambda _: None,
+        max_attempts=1,
     )
 
     result = bee.monitor("https://example.com")
 
     assert result.outcome == "failure"
-    assert result.error_kind == "timeout"
+    assert result.error_kind == "connect_timeout"
+    assert result.attempts == 1
 
 
 def test_invalid_target_is_rejected_before_network_request():
@@ -105,6 +199,21 @@ def test_execute_updates_mission_with_structured_result():
     assert result.status == "Completed"
     assert result.result["status_code"] == 200
     assert result.completed_at.tzinfo == timezone.utc
+
+
+def test_monitor_many_preserves_order_and_respects_worker_limit():
+    client = FakeClient()
+    bee = Bumblebee(client=client, target_validator=lambda _: None)
+
+    results = bee.monitor_many(
+        [f"https://site-{index}.example" for index in range(12)],
+        max_workers=3,
+    )
+
+    assert len(results) == 12
+    assert results[0].target == "https://site-0.example/"
+    assert results[-1].target == "https://site-11.example/"
+    assert 1 < client.max_active <= 3
 
 
 def test_context_manager_closes_http_client():
