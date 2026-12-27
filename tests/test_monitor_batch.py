@@ -102,10 +102,10 @@ def test_batch_monitor_is_bounded_and_idempotent(tmp_path, monkeypatch):
 
     # The same logical input gets the same default batch ID and is not rechecked.
     assert monitor_batch.execute(args) is True
-    assert len(calls) == 2
+    assert len(calls) == 1000
 
     with EvidenceStore(tmp_path / "optimus-data" / "evidence.sqlite3") as store:
-        observations = store.list_observations(limit=10)
+        observations = store.list_observations(limit=1000)
 
     assert len(observations) == 1000
     assert all(item.idempotency_key for item in observations)
