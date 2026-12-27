@@ -41,6 +41,7 @@
 - [x] Stable observation identifiers and parameterized history queries.
 - [x] Persist Ratchet diagnoses with foreign-key links to source observations.
 - [x] Add Prowl's first time-window candidate correlation and `incidents` command.
+- [x] Exportable CSV batch reports.
 - [ ] Exportable JSON reports.
 - [x] Persist retry attempt history and per-target batch idempotency keys.
 - [ ] Retention and redaction policies.
