@@ -1,44 +1,58 @@
-"""Run a real HTTP availability check through Bumblebee."""
+"""Run a real HTTP availability mission coordinated by Optimus Prime."""
 
-from src.autobots.bumblebee.monitor import Bumblebee
+from src.autobots.bumblebee import Bumblebee
+from src.autobots.optimus import OptimusPrime
 from src.core import speaker
+from src.core.mission import Mission
+from src.core.registry import AutobotRegistry
 from src.ui.layouts import mission_report, report
 
 
 def execute(arguments: list[str]) -> bool:
-    """Run one HTTP check and display the observed result."""
+    """Assign one website availability mission to Bumblebee."""
 
     if not arguments:
         speaker.optimus("Commander, please specify a website URL to monitor.")
         return True
 
     target = arguments[0]
-    speaker.optimus("Assigning the HTTP monitoring task to Bumblebee.")
+    speaker.optimus("I'll coordinate this mission and assign the right specialist.")
     speaker.bumblebee("On it, Commander. I'll check the target and report facts.")
 
     with Bumblebee() as bumblebee:
-        observation = bumblebee.monitor(target)
+        registry = AutobotRegistry([bumblebee])
+        optimus = OptimusPrime(registry)
+        mission = Mission(
+            name="Website availability",
+            assigned_to="Bumblebee",
+            target=target,
+        )
+        completed_mission = optimus.execute(mission)
 
+    result = completed_mission.result
     mission_report("Bumblebee HTTP Availability Report")
     report({
-        "Target": observation.target,
-        "Result": "Responding" if observation.outcome == "success" else "Failed",
+        "Target": str(result.get("target", target)),
+        "Mission": completed_mission.status,
+        "Result": (
+            "Responding" if result.get("outcome") == "success" else "Failed"
+        ),
         "HTTP Status": (
-            str(observation.status_code)
-            if observation.status_code is not None
+            str(result["status_code"])
+            if result.get("status_code") is not None
             else "No HTTP response"
         ),
         "Response Time": (
-            f"{observation.duration_ms:.2f} ms"
-            if observation.duration_ms is not None
+            f"{result['duration_ms']:.2f} ms"
+            if result.get("duration_ms") is not None
             else "Not measured"
         ),
-        "Final URL": observation.final_url or "Unavailable",
-        "Redirect": observation.redirect_location or "None",
-        "Error": observation.error_kind or "None",
+        "Final URL": str(result.get("final_url") or "Unavailable"),
+        "Redirect": str(result.get("redirect_location") or "None"),
+        "Error": str(result.get("error_kind") or "None"),
     })
 
     speaker.optimus(
-        "Bumblebee's check is complete. The report contains the observed result."
+        "Bumblebee has completed his assignment. Mission results are ready."
     )
     return True
