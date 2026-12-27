@@ -1,5 +1,3 @@
-import httpx
-
 from src.engines.http.client import HttpClient
 
 
