@@ -394,28 +394,30 @@ def execute(arguments: list[str]) -> bool:
         )
 
         def investigate_one(observation: Observation) -> tuple[str, dict[str, str]]:
-            jazz = Jazz(
-                browser_adapter=PlaywrightBrowserAdapter(
-                    timeout_ms=max(1000, int(options.timeout * 1000))
-                )
-            )
-            coordinator = OptimusPrime(AutobotRegistry([Ironhide(), jazz]))
-            gate_mission = coordinator.execute(
-                Mission(
-                    name="Jazz browser target safety gate",
-                    assigned_to="Ironhide",
-                    target=observation.target,
-                )
-            )
-            gate = SecurityAssessment.from_dict(gate_mission.result["security_assessment"])
-            if not gate.allowed:
-                return observation.id, {
-                    "summary": f"Browser investigation blocked by Ironhide: {gate.rule_id}",
-                    "status": "blocked",
-                    "confidence": "high",
-                    "evidence_ids": "",
-                }
             try:
+                jazz = Jazz(
+                    browser_adapter=PlaywrightBrowserAdapter(
+                        timeout_ms=max(1000, int(options.timeout * 1000))
+                    )
+                )
+                coordinator = OptimusPrime(AutobotRegistry([Ironhide(), jazz]))
+                gate_mission = coordinator.execute(
+                    Mission(
+                        name="Jazz browser target safety gate",
+                        assigned_to="Ironhide",
+                        target=observation.target,
+                    )
+                )
+                gate = SecurityAssessment.from_dict(
+                    gate_mission.result["security_assessment"]
+                )
+                if not gate.allowed:
+                    return observation.id, {
+                        "summary": f"Browser investigation blocked by Ironhide: {gate.rule_id}",
+                        "status": "blocked",
+                        "confidence": "high",
+                        "evidence_ids": "",
+                    }
                 jazz_mission = coordinator.execute(
                     Mission(
                         name="Jazz browser root-cause investigation",
@@ -424,8 +426,12 @@ def execute(arguments: list[str]) -> bool:
                         result={"http_observation": observation.to_dict()},
                     )
                 )
-                browser = BrowserObservation.from_dict(jazz_mission.result["browser_observation"])
-                assessment = RootCauseAssessment.from_dict(jazz_mission.result["root_cause_assessment"])
+                browser = BrowserObservation.from_dict(
+                    jazz_mission.result["browser_observation"]
+                )
+                assessment = RootCauseAssessment.from_dict(
+                    jazz_mission.result["root_cause_assessment"]
+                )
                 return observation.id, {
                     "summary": assessment.summary,
                     "status": assessment.status,
