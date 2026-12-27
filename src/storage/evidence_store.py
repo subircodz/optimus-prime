@@ -100,10 +100,12 @@ class EvidenceStore:
                 status TEXT NOT NULL CHECK(status IN ('running', 'completed')),
                 lease_until TEXT,
                 observation_id TEXT,
+                claim_token TEXT,
                 updated_at TEXT NOT NULL
             )
             """
         )
+        self._ensure_column("check_claims", "claim_token", "TEXT")
         self._connection.commit()
 
     def _ensure_column(self, table: str, column: str, declaration: str) -> None:
@@ -119,10 +121,13 @@ class EvidenceStore:
     def claim_check(
         self,
         idempotency_key: str,
+        claim_token: str,
         lease_seconds: int = 180,
     ) -> bool:
-        """Atomically claim a target check, or reject a duplicate active/completed run."""
+        """Atomically claim a target check under a unique owner token."""
 
+        if not claim_token:
+            raise ValueError("claim_token cannot be empty")
         if lease_seconds < 1:
             raise ValueError("lease_seconds must be at least 1")
 
@@ -141,10 +146,10 @@ class EvidenceStore:
                 connection.execute(
                     """
                     INSERT INTO check_claims (
-                        idempotency_key, status, lease_until, updated_at
-                    ) VALUES (?, 'running', ?, ?)
+                        idempotency_key, status, lease_until, claim_token, updated_at
+                    ) VALUES (?, 'running', ?, ?, ?)
                     """,
-                    (idempotency_key, lease_text, now_text),
+                    (idempotency_key, lease_text, claim_token, now_text),
                 )
                 claimed = True
             elif row["status"] == "completed":
@@ -156,10 +161,10 @@ class EvidenceStore:
                     """
                     UPDATE check_claims
                     SET status = 'running', lease_until = ?, observation_id = NULL,
-                        updated_at = ?
+                        claim_token = ?, updated_at = ?
                     WHERE idempotency_key = ?
                     """,
-                    (lease_text, now_text, idempotency_key),
+                    (lease_text, claim_token, now_text, idempotency_key),
                 )
                 claimed = True
 
@@ -169,34 +174,43 @@ class EvidenceStore:
             connection.rollback()
             raise
 
-    def complete_check(self, idempotency_key: str, observation_id: str) -> None:
-        """Mark a claimed check complete after its observation is persisted."""
+    def complete_check(
+        self,
+        idempotency_key: str,
+        claim_token: str,
+        observation_id: str,
+    ) -> None:
+        """Complete a check only if this caller still owns its claim."""
 
         with self._connection:
-            self._connection.execute(
+            cursor = self._connection.execute(
                 """
                 UPDATE check_claims
                 SET status = 'completed', lease_until = NULL,
                     observation_id = ?, updated_at = ?
-                WHERE idempotency_key = ?
+                WHERE idempotency_key = ? AND claim_token = ?
                 """,
                 (
                     observation_id,
                     datetime.now(timezone.utc).isoformat(),
                     idempotency_key,
+                    claim_token,
                 ),
             )
+            if cursor.rowcount != 1:
+                raise RuntimeError("batch claim ownership was lost")
 
-    def release_check(self, idempotency_key: str) -> None:
-        """Release an unfinished claim so a later run can safely retry it."""
+    def release_check(self, idempotency_key: str, claim_token: str) -> None:
+        """Release only the unfinished claim owned by this caller."""
 
         with self._connection:
             self._connection.execute(
                 """
                 DELETE FROM check_claims
                 WHERE idempotency_key = ? AND status = 'running'
+                    AND claim_token = ?
                 """,
-                (idempotency_key,),
+                (idempotency_key, claim_token),
             )
 
     def get_observation_by_idempotency_key(
