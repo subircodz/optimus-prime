@@ -20,7 +20,7 @@ The Report Engine, Evidence Store, configuration, and notification service are s
 
 ## What works now
 
-The first real Bumblebee capability is implemented:
+The first working mission path is implemented: Optimus Prime routes a mission through a specialist registry to Bumblebee, who performs the HTTP check. Bumblebee's monitoring capability includes:
 
 - Validates HTTP(S) target URLs and rejects localhost, private/reserved IPs, credentialed URLs, and hostnames that resolve to non-public addresses.
 - Makes one real HTTP GET request with a 10-second timeout.
