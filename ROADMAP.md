@@ -28,7 +28,9 @@
 - [x] Add unit tests for observations, monitoring outcomes, and target validation.
 - [x] Run and verify the unit test suite in GitHub Actions.
 - [ ] Add robust connection-time destination enforcement before public exposure.
-- [ ] Add explicit retry policy only after retry semantics and idempotency are tested.
+- [x] Add bounded exponential retry policy for transient HTTPX transport failures and retryable HTTP statuses.
+- [x] Add bounded concurrent mission execution and HTTPX connection pooling.
+- [x] Add resumable batch runs with atomic SQLite claims and idempotent result persistence.
 
 ## v0.3.0 — Observation storage and reporting
 
@@ -40,15 +42,18 @@
 - [x] Persist Ratchet diagnoses with foreign-key links to source observations.
 - [x] Add Prowl's first time-window candidate correlation and `incidents` command.
 - [ ] Exportable JSON reports.
+- [x] Persist retry attempt history and per-target batch idempotency keys.
 - [ ] Retention and redaction policies.
 
-## v0.4.0 — Browser automation
+## v0.4.0 — Browser automation and RCA
 
 **Status:** Planned
 
 - Jazz browser adapter using Playwright.
-- JavaScript-rendered page checks.
-- Screenshots, navigation, and interaction checks.
+- JavaScript-rendered page checks, navigation and interaction checks.
+- Capture console errors, uncaught page exceptions, failed network requests, request/response metadata and navigation timing.
+- Evidence-linked screenshots and browser traces with sensitive-data redaction.
+- Jazz root-cause assessments with supporting/contradicting evidence and explicit confidence/unknown states.
 - Browser observations normalized to the shared contract.
 
 ## v0.5.0 — Website analysis
@@ -65,8 +70,9 @@
 
 - TLS certificate observations.
 - Domain information.
-- Configurable retries and scheduling.
-- Bounded concurrency and robust network destination enforcement.
+- Configurable scheduling and retry profiles.
+- Tune concurrency and connection pools using load tests at 100, 500 and 1,000 targets.
+- Robust network destination enforcement.
 
 ## v0.7.0 — Diagnostics and security
 
