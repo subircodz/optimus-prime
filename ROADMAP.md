@@ -104,7 +104,7 @@
 - Optional AI-assisted summaries only after deterministic outputs are reliable.
 - No autonomous remediation.
 
-## v1.0.0 - First stable release
+## v2.0.0 - First stable release
 
 **Status:** Target
 
