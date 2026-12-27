@@ -1,28 +1,3 @@
-#=======================================================
-
-# Optimus Prime
-
-# pyproject.toml
-
-#=======================================================
-
-
-# Central configuration for the Optimus Prime project.
-
-# This file currently defines:
-
-# - Build system
-
-# - Project metadata
-
-# - Python version requirements
-
-# Additional tool configurations (pytest, Ruff, coverage,
-
-# etc.) will be added incrementally as they are introduced into the project.
-
-#=======================================================
-
 [build-system]
 requires = ["setuptools>=80.0"]
 build-backend = "setuptools.build_meta"
@@ -30,67 +5,49 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "optimus-prime"
 version = "0.1.0"
-description = "Enterprise Website Monitoring & Automation Platform"
+description = "Website Monitoring and Operational Intelligence Platform"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-
 authors = [
-{ name = "Subir Sutradhar" }
+    { name = "Subir Sutradhar" },
 ]
-
 keywords = [
-"python",
-"website-monitor",
-"automation",
-"monitoring",
-"playwright",
-"engineering",
-"portfolio"
+    "python",
+    "website-monitoring",
+    "automation",
+    "operational-intelligence",
 ]
-
 classifiers = [
-"Development Status :: 1 - Planning",
-
-```
-"Intended Audience :: Developers",
-
-"License :: OSI Approved :: MIT License",
-
-"Programming Language :: Python :: 3",
-"Programming Language :: Python :: 3.13",
-
-"Operating System :: OS Independent",
-
-"Topic :: Internet",
-"Topic :: Software Development",
-"Topic :: Software Development :: Libraries",
-"Topic :: Utilities"
-```
-
+    "Development Status :: 1 - Planning",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+    "Topic :: Internet",
+    "Topic :: Software Development",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "requests>=2.32,<3",
 ]
 
-dependencies = []
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<9",
+    "ruff>=0.11,<1",
+]
 
 [project.urls]
 Repository = "https://github.com/subircodz/optimus-prime"
 
-#=======================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
 
-# Future Tool Configuration
-
-#=======================================================
-
-# The following sections will be added only when the corresponding tools become part of the project.
-
-# [tool.ruff]
-
-# [tool.pytest]
-
-# [tool.coverage]
-
-# [tool.setuptools]
-
-# [tool.mypy]
-
-#=======================================================
+[tool.ruff]
+line-length = 88
+target-version = "py311"
