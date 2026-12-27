@@ -8,6 +8,7 @@
 - Bumblebee's first real HTTP availability check.
 - Ratchet's deterministic HTTP diagnostic rules and evidence-linked diagnostic model.
 - Prowl's first time-window incident correlation engine and CLI command.
+- Ironhide's initial target-safety gate before HTTP monitoring.
 - SQLite-backed Evidence Store for observations and diagnostics, plus CLI monitoring history command.
 - Added `incidents` command to inspect candidate incident clusters.
 - Initial target validation for HTTP(S), credentials, localhost, private/reserved IPs, and DNS results.
