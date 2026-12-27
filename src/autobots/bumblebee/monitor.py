@@ -3,6 +3,7 @@
 import random
 import socket
 import ssl
+from email.utils import parsedate_to_datetime
 import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
@@ -64,7 +65,28 @@ class Bumblebee(Autobot):
         if callable(close):
             close()
 
-    def _delay(self, attempt: int) -> None:
+    def _delay(self, attempt: int, retry_after: str | None = None) -> None:
+        """Apply bounded backoff, honoring a valid server Retry-After hint."""
+
+        requested_delay: float | None = None
+        if retry_after:
+            try:
+                requested_delay = float(retry_after)
+            except ValueError:
+                try:
+                    retry_at = parsedate_to_datetime(retry_after)
+                    if retry_at.tzinfo is None:
+                        retry_at = retry_at.replace(tzinfo=timezone.utc)
+                    requested_delay = (
+                        retry_at - datetime.now(timezone.utc)
+                    ).total_seconds()
+                except (TypeError, ValueError, OverflowError):
+                    requested_delay = None
+
+        if requested_delay is not None:
+            self._sleep(min(self._max_backoff, max(0.0, requested_delay)))
+            return
+
         exponential = self._backoff_base * (2 ** (attempt - 1))
         delay = min(
             self._max_backoff,
@@ -136,9 +158,10 @@ class Bumblebee(Autobot):
                     and attempt < self._max_attempts
                 ):
                     retry_errors.append(f"http_{status_code}")
+                    retry_after = response.headers.get("Retry-After")
                     response.close()
                     response = None
-                    self._delay(attempt)
+                    self._delay(attempt, retry_after)
                     continue
 
                 duration_ms = (monotonic() - started) * 1000
@@ -159,6 +182,9 @@ class Bumblebee(Autobot):
                     attempts=attempt,
                     retry_errors=tuple(retry_errors),
                 )
+            except httpx.InvalidURL:
+                final_error = "invalid_url"
+                break
             except httpx.RequestError as exc:
                 final_error, retryable = self._exception_category(exc)
                 if retryable and attempt < self._max_attempts:
