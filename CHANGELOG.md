@@ -3,6 +3,8 @@
 ## [1.300] - 2026-12-27
 
 ### Autonomous mission orchestration
+- Added a Tranco-based target-list helper for generating a bounded 1,000-site (or smaller/larger up to 10,000) HTTPS availability test file.
+- Added offline tests for Tranco CSV parsing and domain filtering.
 - Added `run <file>` as the primary one-command workflow.
 - Optimus coordinates Ironhide, Bumblebee, Ratchet, optional Jazz, Prowl, Perceptor, and Wheeljack, then prints a consolidated coloured final report.
 - Nemotron Ultra optionally reviews a redacted aggregate summary when NVIDIA_API_KEY is configured. URL paths, query strings, credentials, and request bodies are excluded.

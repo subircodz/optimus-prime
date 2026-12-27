@@ -35,6 +35,25 @@ See [Autobot Responsibilities](docs/autobot-responsibilities.md) for input and o
 - Coloured terminal output with a distinct emoji for each Autobot.
 - Styled Excel workbook with summary and failed-websites sheets.
 
+## Download a 1,000-site test set
+
+Optimus includes a small helper that downloads the latest top-domain ranking from [Tranco](https://tranco-list.eu/), validates domain syntax, and creates a plain URL list. Tranco provides a daily updated research-oriented ranking; its popularity ranking is not permission to probe or security-test those sites.
+
+~~~bash
+python scripts/download_tranco_targets.py --count 1000 --output targets-tranco-1000.txt
+wc -l targets-tranco-1000.txt
+~~~
+
+Then run a conservative availability-only mission:
+
+~~~bash
+python main.py run targets-tranco-1000.txt --workers 5 --retries 0 --timeout 8 --browser-limit 10
+~~~
+
+This contacts third-party websites. Keep concurrency low, do not run vulnerability scans, and stop if operators object or rate-limit the traffic. The generated file is local and is not committed to the repository.
+
+Direct source: [Tranco latest top-1M CSV archive](https://tranco-list.eu/top-1m.csv.zip). The helper requests the current list ID and downloads only the number of domains you choose.
+
 ## Requirements
 
 - Python 3.11 or newer.
