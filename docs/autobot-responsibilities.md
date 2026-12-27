@@ -1,6 +1,6 @@
 # Autobot Responsibilities
 
-> Status: Architecture proposal
+> Status: Responsibility model; Bumblebee implementation started
 > Scope: Initial specialist roster for Optimus Prime
 
 ## Core rule
@@ -142,12 +142,12 @@ src/
     incident.py
 ```
 
-The existing `src/autobots/bumblebee/{monitor,report,validator}.py` files are currently empty placeholders. Do not move or duplicate code merely to match this proposed tree. When implementation begins, report formatting belongs in the Report Engine, shared target validation belongs in policy/configuration, and Bumblebee should focus on HTTP monitoring.
+Bumblebee's `monitor.py` now contains the first working specialist implementation. Shared target validation lives in `src/shared/target_validation.py`, outside the Autobot, because it is a reusable policy helper. The `report.py` and `validator.py` files under Bumblebee remain placeholders; report formatting belongs in the Report Engine and validation policy must not be duplicated inside Bumblebee.
 
 ## Implementation order
 
 1. Stabilize mission and result contracts.
-2. Implement Bumblebee's real HTTP checks and normalized observations.
+2. [x] Implement Bumblebee's first real HTTP check and normalized observation.
 3. Implement the Evidence Store and Report Engine.
 4. Implement Jazz's browser checks using a separate browser adapter.
 5. Implement Ratchet's deterministic diagnostic classification.
