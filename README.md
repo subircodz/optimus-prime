@@ -1,124 +1,211 @@
-# 🤖 Optimus Prime
+# Optimus Prime
 
-> **Website Monitoring & Operational Intelligence Platform**
+**Website Monitoring and Operational Intelligence Platform**
 
-Optimus Prime is a modular Python project for website monitoring and evidence-based operational investigation. Optimus coordinates missions; specialist Autobots own separate responsibilities.
+Version: **1.300**
 
-## The Autobot team
+Optimus Prime is a modular Python CLI for concurrent website monitoring, evidence collection, browser investigation, and incident analysis. Optimus coordinates work. Each Autobot owns one responsibility.
 
-| Transformer | Responsibility |
-|---|---|
-| **Optimus Prime** | Mission planning, specialist assignment, result consolidation |
-| **Bumblebee** | HTTP availability and website monitoring |
-| **Jazz** | Browser investigation and evidence-backed root-cause assessment |
-| **Ratchet** | Deterministic HTTP failure classification and evidence-linked diagnostics |
-| **Ironhide** | Security checks and network-safety policy |
-| **Prowl** | Incident correlation, timelines, and evidence-linked hypotheses |
-| **Wheeljack** | Engineering experiments and isolated integrations |
+## Autobot team
 
-The Report Engine, Evidence Store, configuration, and notification service are shared platform components, not Transformers. See [Autobot Responsibilities](docs/autobot-responsibilities.md).
+| Autobot | Emoji | Single responsibility | Implementation |
+|---|---|---|---|
+| Optimus Prime | 🚛 | Mission orchestration and result consolidation | Active |
+| Ironhide | 🛡️ | URL safety policy and outbound target validation | Active |
+| Bumblebee | 🐝 | HTTP transport, availability checks, retries, and concurrency | Active |
+| Ratchet | ⚙️ | HTTP failure classification and technical diagnostics | Active |
+| Jazz | 🎷 | Browser inspection, frontend evidence, and qualified RCA | Active, optional browser dependency |
+| Prowl | 🚓 | Cross-target incident correlation and timelines | Active |
+| Wheeljack | 🔧 | Isolated experiments and integration prototypes | Planned |
+| Perceptor | 🧠 | Metrics, trend analysis, and anomaly detection | Planned |
 
-## What works now
+Optimus coordinates. It does not perform specialist work. Specialists do not call one another directly. Shared capabilities such as storage, Excel generation, terminal rendering, and configuration remain platform services.
 
-The first working mission path is implemented: Optimus Prime routes work to dedicated specialists through the registry.
+See [Autobot Responsibilities](docs/autobot-responsibilities.md) for input and output boundaries.
 
-**Ironhide**
-- Runs the local target-safety policy before an HTTP request is allowed.
-- Blocks unsupported schemes, credentialed URLs, localhost/private/reserved targets, and hostnames resolving to non-public addresses.
-- Retries transient DNS lookup failures a bounded number of times, then fails closed without making an HTTP request.
-- Reports the policy rule and explicitly warns that this is not production-grade SSRF protection.
+## Features
 
-**Bumblebee**
-- Uses HTTPX with pooled connections and a configurable connection limit.
-- Runs bounded concurrent checks through `monitor-batch`, with 50 workers by default and a hard cap of 200.
-- Retries transient connection, timeout, protocol and selected HTTP status failures with bounded exponential backoff and jitter.
-- Records the final error category, attempt count and earlier retry failures.
-- Does not follow redirects or download response bodies.
-- Ignores ambient HTTP proxy environment variables.
+- HTTP monitoring with HTTPX connection pooling.
+- Bounded concurrent batches, with a default of 50 workers and a hard cap of 200.
+- Bounded retries for transient DNS, transport, timeout, and selected HTTP status failures.
+- Structured final error category, attempts, and retry history.
+- SQLite evidence storage with resumable, idempotent batch claims.
+- Ratchet diagnostic classification.
+- Jazz browser inspection using Playwright, with failed request, TLS, JavaScript, and console evidence.
+- Jazz RCA assessments with evidence references, confidence, alternatives, and explicit unknown states.
+- Prowl time-window incident correlation.
+- Coloured terminal output with a distinct emoji for each Autobot.
+- Styled Excel workbook with a summary sheet and a failed-websites sheet.
 
-**Ratchet**
-- Classifies healthy responses, redirects, HTTP errors, timeouts, connection failures, and rejected targets using deterministic rules.
-- Links each diagnosis to the source observation and avoids unsupported root-cause claims.
+## Requirements
 
-**Evidence Store**
-- Saves observations and diagnostics in a local SQLite database.
-- Redacts URL query values and exception text from stored monitoring results.
+- Python 3.11 or newer.
+- Windows, macOS, or Linux.
+- Chromium is required only for Jazz browser investigation.
 
-**Jazz (initial RCA rules, browser collector not yet connected)**
-- Interprets normalized browser evidence and produces qualified root-cause assessments.
-- Identifies evidence-backed missing frontend assets and TLS failures, probable API failures and browser navigation issues, and unknown causes when evidence is insufficient.
-- Does not claim private backend root causes from browser symptoms alone.
+## Install
 
-**Prowl**
-- Groups failures into candidate incidents using a bounded time window.
-- Produces evidence-linked timelines and unverified hypotheses.
-- Does not claim that correlated failures share a root cause.
+Clone the repository and install the core project:
 
-The `history [url]` command displays saved checks and diagnoses. The `incidents` command asks Prowl to analyze recent stored failures. `monitor-batch targets.txt` runs a resumable batch of URLs.
-- Includes unit tests for missions, specialist delegation, observations, HTTP transport, storage, and target validation.
+```bash
+git clone https://github.com/subircodz/optimus-prime.git
+cd optimus-prime
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
 
-Run a check from the command center:
+On Windows PowerShell, activate the environment with:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### Enable Jazz browser investigation
+
+Install the optional browser dependency and Chromium:
+
+```bash
+python -m pip install -e ".[browser]"
+python -m playwright install chromium
+```
+
+The standard HTTP monitor does not require Playwright. If the browser dependency or Chromium is missing, Jazz reports the setup requirement instead of pretending an investigation ran.
+
+## Start the command center
 
 ```bash
 python main.py
 ```
 
-Then enter:
+Available commands:
+
+| Command | Purpose |
+|---|---|
+| `help` | List commands |
+| `version` | Show version 1.300 |
+| `team` | Show every Autobot, its role, and implementation status |
+| `status` | Show platform status |
+| `monitor <url>` | Run one secured HTTP check |
+| `monitor-batch <file>` | Run a bounded concurrent batch and write an Excel report |
+| `investigate <url>` | Run Jazz's live browser inspection and RCA |
+| `history [url]` | Show saved HTTP observations |
+| `incidents` | Ask Prowl to correlate recent failures |
+| `clear` | Clear the terminal |
+| `exit` | Shut down the command center |
+
+## Batch monitoring and Excel output
+
+Create a UTF-8 text file with one URL per line. Blank lines and lines beginning with `#` are ignored. Duplicate normalized targets are removed.
 
 ```text
-monitor https://Example.com/Status
-monitor-batch targets.txt --workers 50 --retries 2 --timeout 10 --output report.csv
-history
-history https://Example.com/Status
-incidents
+monitor-batch targets.txt --workers 50 --retries 2 --timeout 10
 ```
 
-Put one URL per line in `targets.txt` (blank lines and `#` comments are ignored). The default batch ID is derived from the unique target list and retry/timeout settings, so rerunning the same logical batch skips completed checks. Supply a new `--batch-id` to intentionally start a fresh logical run. A CSV report containing every target, final error, attempt count and retry history is written to the selected output path (or a default batch-named file). SQLite stores observations, retry history, diagnoses and atomic check claims in `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to use another data directory.
+The default report is `optimus-batch-<batch-id>.xlsx` in the current directory.
 
-Install dependencies:
+Choose a report path:
 
-```bash
-python -m pip install -e ".[dev]"
+```text
+monitor-batch targets.txt --workers 50 --retries 2 --timeout 10 --output reports/results.xlsx
 ```
 
-Run tests:
+The workbook contains:
+
+- **Summary:** total, responding, failed, generation time, and failure category counts.
+- **Failed Websites:** target URL, HTTP status, final error, Ratchet reason, attempt count, earlier retry failures, duration, final URL, and Jazz RCA fields when browser checks are enabled.
+
+Enable Jazz for failed targets:
+
+```text
+monitor-batch targets.txt --workers 50 --retries 2 --timeout 10 --browser --browser-limit 20 --browser-workers 2 --output reports/results.xlsx
+```
+
+Jazz investigates at most 20 failed targets in this example. Browser concurrency is separately limited to 2. The browser limit and worker limit are configurable. Browser checks are optional because a Chromium session is more resource intensive than an HTTP request.
+
+Rerunning the same logical batch skips completed checks. Supply a new batch ID to intentionally start a fresh run:
+
+```text
+monitor-batch targets.txt --batch-id planned-maintenance-check
+```
+
+## Jazz browser investigation
+
+Run Jazz against one target:
+
+```text
+investigate https://example.com
+```
+
+Jazz records browser navigation status, failed requests, response codes, console error categories, uncaught JavaScript exception types, and browser version. It then produces a qualified RCA assessment.
+
+Jazz does not claim to know an internal backend cause from a browser symptom alone. For example, an API returning HTTP 503 identifies a failing dependency. Server logs, traces, or database telemetry are needed to determine why that API failed.
+
+A JSON copy of each single-target Jazz investigation is saved under `reports/`.
+
+## Retry policy
+
+| Failure | Behaviour |
+|---|---|
+| Connect errors, timeouts, DNS lookup failures | Bounded retry |
+| Remote protocol and transient network errors | Bounded retry |
+| HTTP 408, 425, 429, 500, 502, 503, 504 | Bounded retry |
+| HTTP 404 and other ordinary 4xx responses | No retry |
+| Invalid URL or blocked destination | No request |
+| TLS validation failure | No retry |
+
+Retries use bounded exponential backoff with jitter. The final result states the final error and preserves earlier retry categories.
+
+## Data and reports
+
+SQLite evidence is stored under `~/.optimus-prime/evidence.sqlite3` by default. Set `OPTIMUS_DATA_DIR` to select another directory.
+
+Generated Excel and Jazz JSON reports may contain website URLs and operational metadata. Treat them as sensitive operational data and do not commit real monitoring output to a public repository.
+
+## Test targets
+
+A starter list of public status endpoints, timeout behavior, malformed URLs, unsupported schemes, and local or reserved targets is available in [examples/targets.txt](examples/targets.txt).
+
+Run it with low concurrency:
+
+```text
+monitor-batch examples/targets.txt --workers 10 --retries 2 --timeout 5 --output reports/test-results.xlsx
+```
+
+Read [examples/README.md](examples/README.md) before running it. Only monitor websites you own or are authorized to test.
+
+## Development
+
+Run tests and lint:
 
 ```bash
 python -m pytest
+ruff check .
 ```
 
-## Important security limitation
+Install browser support for manual Jazz checks:
 
-The current target validation is defence in depth for a local CLI prototype, **not a complete SSRF boundary**. DNS is checked before the request, but the HTTP client resolves the hostname again when connecting, so DNS rebinding is not fully prevented. The transport ignores ambient proxy environment variables. Redirects are disabled to avoid silently following a redirect to an unvalidated destination.
+```bash
+python -m pip install -e ".[browser]"
+python -m playwright install chromium
+```
 
-Do not expose this prototype as a public, multi-user URL-fetching service. A production service needs connection-time IP pinning or an equivalent hardened transport, redirect-by-redirect validation, egress controls, authentication, rate limits, and audit logging.
+## Security status
 
-## Product direction
+This is a local CLI foundation, not a production-safe public URL-fetching service. Ironhide checks destinations before requests, but the HTTP client and browser resolve hostnames again at connection time. DNS rebinding is not fully prevented. Jazz applies target validation to browser requests, but it does not pin destination IPs at connection time.
 
-1. **Bumblebee:** reliable HTTP monitoring and normalized observations.
-2. **Evidence Store:** persistence and history.
-3. **Ratchet:** deterministic technical diagnostics.
-4. **Jazz:** browser-based checks and evidence-backed root-cause assessments through a separate browser adapter.
-5. **Prowl:** candidate incident correlation and evidence timelines.
-6. **Ironhide:** stronger security policy and security-oriented checks.
-7. **Wheeljack:** integrations and engineering experiments.
-8. **Optimus Prime:** mission orchestration and consolidated reports.
+Do not expose this tool as a public multi-user service. Production deployment requires hardened connection-time destination enforcement, redirect-by-redirect validation, network egress restrictions, authentication, rate limits, audit logging, and independent security review.
 
-The initial Prowl correlation capability is deliberately limited. Full incident lifecycle tracking, recovery rules, and richer dependency-aware analysis will come only after more reliable telemetry is available. Correlation will never be presented as proof of root cause.
+Read [SECURITY.md](SECURITY.md) before use.
 
-## Project status
+## Project policies
 
-The project is in active foundation development. Optimus Prime delegates target safety checks to Ironhide, HTTP monitoring to Bumblebee, technical classification to Ratchet, and time-window incident analysis to Prowl. Observations and linked diagnoses are stored locally; `history` displays them and `incidents` groups recent failures into candidate incidents. Jazz's Playwright browser collector and live browser investigation, deeper Ratchet diagnostics, full incident lifecycle and resolution tracking, production-grade SSRF protection beyond the initial local gate, and notifications are still planned.
-
-## Documentation
-
+- [Security Policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Contributing Guide](CONTRIBUTING.md)
 - [Architecture](ARCHITECTURE.md)
 - [Roadmap](ROADMAP.md)
 - [Autobot Responsibilities](docs/autobot-responsibilities.md)
-- [Incident Intelligence Design](docs/incident-intelligence.md)
-- [Jazz Browser RCA Design](docs/jazz-rca.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security Policy](SECURITY.md)
 
 ## License
 
