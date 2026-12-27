@@ -20,20 +20,29 @@ The Report Engine, Evidence Store, configuration, and notification service are s
 
 ## What works now
 
-The first working mission path is implemented: Optimus Prime routes a mission through a specialist registry to Bumblebee, who performs the HTTP check. Bumblebee's monitoring capability includes:
+The first working mission path is implemented: Optimus Prime routes work to dedicated specialists through the registry.
 
-- Validates HTTP(S) target URLs and rejects localhost, private/reserved IPs, credentialed URLs, and hostnames that resolve to non-public addresses.
-- Makes one real HTTP GET request with a 10-second timeout.
-- Does not automatically follow redirects.
-- Records status code, measured duration, final URL, redirect location, and a structured error category.
-- Treats HTTP 4xx/5xx responses as failed checks.
-- Streams responses without downloading/storing response bodies.
-- Runs Ratchet's deterministic diagnosis rules and stores evidence-linked diagnostics.
+**Bumblebee**
+- Performs real HTTP GET checks with a 10-second timeout.
+- Rejects obvious local/private targets and credentialed URLs.
+- Does not follow redirects or download response bodies.
+- Records status, duration, final URL, redirect location, and structured errors.
 - Ignores ambient HTTP proxy environment variables.
-- Does not store exception text.
-- Saves observations and Ratchet diagnostics in a local SQLite evidence database.
-- Provides `history [url]` to inspect saved checks and Ratchet diagnoses.
-- Provides `incidents` to ask Prowl to group recent failures into candidate incidents.
+
+**Ratchet**
+- Classifies healthy responses, redirects, HTTP errors, timeouts, connection failures, and rejected targets using deterministic rules.
+- Links each diagnosis to the source observation and avoids unsupported root-cause claims.
+
+**Evidence Store**
+- Saves observations and diagnostics in a local SQLite database.
+- Redacts URL query values and exception text from stored monitoring results.
+
+**Prowl**
+- Groups failures into candidate incidents using a bounded time window.
+- Produces evidence-linked timelines and unverified hypotheses.
+- Does not claim that correlated failures share a root cause.
+
+The `history [url]` command displays saved checks and diagnoses. The `incidents` command asks Prowl to analyze recent stored failures.
 - Includes unit tests for missions, specialist delegation, observations, HTTP transport, storage, and target validation.
 
 Run a check from the command center:
@@ -82,7 +91,7 @@ Do not expose this prototype as a public, multi-user URL-fetching service. A pro
 7. **Wheeljack:** integrations and engineering experiments.
 8. **Optimus Prime:** mission orchestration and consolidated reports.
 
-Incident intelligence will only be implemented after reliable observations can be collected and persisted. Correlation will never be presented as proof of root cause.
+The initial Prowl correlation capability is deliberately limited. Full incident lifecycle tracking, recovery rules, and richer dependency-aware analysis will come only after more reliable telemetry is available. Correlation will never be presented as proof of root cause.
 
 ## Project status
 
