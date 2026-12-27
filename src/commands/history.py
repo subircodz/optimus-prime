@@ -19,7 +19,7 @@ def execute(arguments: list[str]) -> bool:
                 target=target,
                 limit=20,
             )
-    except sqlite3.Error:
+    except (sqlite3.Error, OSError):
         speaker.optimus("I couldn't access the local evidence database.")
         return True
 
@@ -30,6 +30,7 @@ def execute(arguments: list[str]) -> bool:
     mission_report("Recent Monitoring History")
     for observation in observations:
         report({
+            "Observation ID": observation.id,
             "Observed At": observation.observed_at.isoformat(),
             "Target": observation.target,
             "Outcome": observation.outcome,
