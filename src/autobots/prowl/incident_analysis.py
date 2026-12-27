@@ -36,8 +36,10 @@ class Prowl(Autobot):
                 clusters.append([observation])
                 continue
 
-            previous = clusters[-1][-1]
-            gap = (observation.observed_at - previous.observed_at).total_seconds()
+            cluster_start = clusters[-1][0]
+            gap = (
+                observation.observed_at - cluster_start.observed_at
+            ).total_seconds()
             if gap <= window_seconds:
                 clusters[-1].append(observation)
             else:
